@@ -1,7 +1,7 @@
-import { authUrl, publishableKey } from './src/authConfig';
+import { authUrl, publishableKey } from './src/authConfig.js';
 import { randomUUID } from 'node:crypto';
 import type { Express } from 'express';
-import { hasDetails, MEASUREMENT_FIELDS, normalizeImportedRecords, validateRecordInput } from './src/utils/ledgerMath';
+import { hasDetails, MEASUREMENT_FIELDS, normalizeImportedRecords, validateRecordInput } from './src/utils/ledgerMath.js';
 import type { CustomerRecord } from './src/types/ledger';
 
 type Row = Record<string, string | number | null>;
@@ -49,14 +49,18 @@ export function fromRow(row: Row): CustomerRecord {
   };
 }
 
+function databaseKey() {
+  return process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+}
+
 async function db(path: string, method = 'GET', body?: unknown): Promise<Row[]> {
-  const url = process.env.SUPABASE_URL?.trim().replace(/\/$/, '');
-  const key = process.env.SUPABASE_SECRET_KEY?.trim();
+  const url = (process.env.SUPABASE_URL || authUrl).trim().replace(/\/$/, '');
+  const key = databaseKey();
   if (!url || !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) || !key)
     throw new Failure(503, 'Check SUPABASE_URL and SUPABASE_SECRET_KEY in .env and restart.');
   const response = await fetch(url + '/rest/v1/' + path, {
     method, redirect: 'error', signal: AbortSignal.timeout(20000),
-    headers: {apikey:key, 'Content-Type':'application/json', Prefer:'return=representation'},
+    headers: {apikey:key, ...(key.startsWith('eyJ') ? {Authorization:'Bearer '+key} : {}), 'Content-Type':'application/json', Prefer:'return=representation'},
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (response.status === 409) throw new Failure(409, 'Duplicate serial or newer records. Refresh before retrying.');
@@ -66,8 +70,8 @@ async function db(path: string, method = 'GET', body?: unknown): Promise<Row[]> 
 }
 
 export function installLedger(app: Express) {
-  const production = process.env.NODE_ENV === 'production';
-  const origin = process.env.APP_URL?.replace(/\/$/, '');
+  const production = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+  const origin = process.env.VERCEL === '1' ? 'https://ammas-naap.vercel.app' : process.env.APP_URL?.trim().replace(/\/$/, '');
   const family = new Set((process.env.LEDGER_ALLOWED_EMAILS || '').split(',')
     .map(email => email.trim().toLowerCase()).filter(Boolean));
 
@@ -83,8 +87,11 @@ export function installLedger(app: Express) {
     const reject = () => res.set('X-Ledger-Session','invalid').status(401).json({error:'Sign in again.'});
     const bearer = req.get('Authorization');
     if (!bearer || !/^Bearer \S+$/i.test(bearer)) return reject();
-    if (!family.size || process.env.SUPABASE_URL?.trim().replace(/\/$/,'') !== authUrl)
-      return res.status(503).json({error:'Check LEDGER_ALLOWED_EMAILS and SUPABASE_URL in the server .env, then restart.'});
+    if (!family.size) return res.status(503).json({error:'Set LEDGER_ALLOWED_EMAILS on the server and redeploy.'});
+    if ((process.env.SUPABASE_URL || authUrl).trim().replace(/\/$/,'') !== authUrl)
+      return res.status(503).json({error:'SUPABASE_URL must match the Amma’s Naap project.'});
+    if (req.path === '/ledger' && !databaseKey())
+      return res.status(503).json({error:'Set SUPABASE_SECRET_KEY on the server and redeploy.'});
     try {
       const result = await fetch(authUrl + '/auth/v1/user', {
         headers:{apikey:publishableKey, Authorization:bearer},

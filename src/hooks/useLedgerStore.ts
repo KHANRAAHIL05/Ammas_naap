@@ -9,7 +9,7 @@ async function request<T>(action:string, data:object = {}): Promise<T> {
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),
   });
   const result = await response.json().catch(()=>null);
-  if (!response.ok || !result) throw new Error(result?.error || 'Check the connection and refresh before retrying.');
+  if (!response.ok || !result) throw new Error(result?.error || 'Records service unavailable (HTTP ' + response.status + '). Try refreshing the app.');
   return result;
 }
 
