@@ -5,10 +5,9 @@ export interface Extra { label:string; price:string }
 
 export function findContacts(records:Contact[], query:string):Contact[] {
   const term = query.trim().toLowerCase();
-  if (!term) return [];
   const digits = /^[+\d().\s-]+$/.test(term) ? term.replace(/\D/g,'') : '';
   const serial = term.replace(/^#/,'');
-  return records.filter(r => r.name.toLowerCase().includes(term) ||
+  return records.filter(r => !term || r.name.toLowerCase().includes(term) ||
     String(r.serialNumber) === serial ||
     (digits && [r.phone,r.alternatePhone].some(p=>p?.replace(/\D/g,'').includes(digits))))
     .map(({name,phone,alternatePhone,serialNumber})=>({name,phone,alternatePhone,serialNumber}));

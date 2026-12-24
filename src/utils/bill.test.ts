@@ -8,7 +8,15 @@ test('contact search returns only contact fields',()=>{
     assert.equal(result.serialNumber,3462);
     assert.ok(!('notes' in result) && !('measurements' in result));
   }
-  assert.equal(findContacts([person],'').length,0);
+  const records=Array.from({length:35},(_,i)=>({...person,serialNumber:i+1}));
+  for(const term of ['', '  ']){
+    const contacts=findContacts(records,term);
+    assert.equal(contacts.length,35);
+    assert.equal(contacts[34].serialNumber,35);
+    assert.ok(!('measurements' in contacts[0]));
+  }
+  assert.equal(findContacts(records,'#35').length,1);
+  assert.equal(findContacts(records,'Unknown').length,0);
 });
 test('bill requires stitching and skips unused extras',()=>{
   for(const amount of ['','0','-30','1e2','12.003']) assert.equal(makeBill(person,amount,[],'Today'),null);

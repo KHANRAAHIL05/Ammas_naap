@@ -12,19 +12,23 @@ export function ContactsView({records}:{records:Contact[]}) {
   const [query,setQuery]=useState('');
   const [selected,setSelected]=useState<Contact|null>(null);
   const results=useMemo(()=>findContacts(records,query),[records,query]);
-  const [limit,setLimit]=useState(20);
   if (selected) return <Bill person={selected} back={()=>setSelected(null)}/>;
   return <section className="mx-auto max-w-3xl px-4 py-6">
     <h1 className="font-display text-3xl font-semibold">Contacts</h1>
     <div className="relative mt-4">
       <Search size={20} className="absolute left-4 top-4 text-ink-muted"/>
       <input type="search" aria-label="Search contacts" placeholder="Name, phone or serial #" value={query}
-        onChange={e=>{setQuery(e.target.value);setLimit(20);}}
+        onChange={e=>setQuery(e.target.value)}
         className="h-[54px] w-full rounded-xl border border-line-strong bg-surface pl-12 pr-3 text-base focus:outline-accent"/>
     </div>
-    <p className="my-4 text-ink-muted" role="status">{!query.trim()?'Search for a customer to call or make a bill.':results.length ? results.length+' matching '+(results.length===1?'entry':'entries'):'No matches. Check the name or number.'}</p>
+    <p className="my-4 text-ink-muted" role="status">
+      {!records.length ? 'No contacts yet. Add a new entry to get started.'
+        : !results.length ? 'No matches. Check the name, phone or serial number.'
+        : query.trim() ? results.length + ' of ' + records.length + ' contacts'
+        : results.length + (results.length === 1 ? ' contact' : ' contacts')}
+    </p>
     <div className="space-y-3">
-      {results.slice(0,limit).map(c=><article key={c.serialNumber} className={box+' sm:flex sm:items-center sm:justify-between gap-4'}>
+      {results.map(c=><article key={c.serialNumber} className={box+' [content-visibility:auto] [contain-intrinsic-size:auto_140px] sm:flex sm:items-center sm:justify-between gap-4'}>
         <div className="min-w-0">
           <span className="font-mono text-sm text-accent">#{c.serialNumber}</span>
           <h2 className="font-display text-xl font-semibold break-words">{c.name || 'Unnamed customer'}</h2>
@@ -33,7 +37,6 @@ export function ContactsView({records}:{records:Contact[]}) {
         </div>
         <button className={button+' mt-2 w-full shrink-0 bg-accent text-accent-fg sm:w-auto'} onClick={()=>{setSelected(c);window.scrollTo(0,0);}}><ReceiptText size={19}/>Make bill</button>
       </article>)}
-      {results.length>limit && <button className={button+' w-full border border-line'} onClick={()=>setLimit(limit+20)}>Show more</button>}
     </div>
   </section>;
 }
