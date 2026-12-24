@@ -22,8 +22,8 @@ interface SettingsViewProps {
   records: CustomerRecord[];
   currentTheme: AppThemeId;
   onSelectTheme: (theme: AppThemeId) => void;
-  onImportRecords: (incoming: CustomerRecord[], mode: 'merge' | 'replace') => void;
-  onClearAll: () => void;
+  onImportRecords: (incoming: CustomerRecord[], mode: 'merge' | 'replace') => Promise<boolean>;
+  onClearAll: () => Promise<boolean>;
   onNotify: (message: string) => void;
 }
 
@@ -74,8 +74,8 @@ export function SettingsView({
       const text = await file.text();
       const parsed = JSON.parse(text);
       const valid = normalizeImportedRecords(parsed);
-      if (valid.length === 0) {
-        onNotify('No valid records found in that backup file.');
+      if (valid.length === 0 || valid.length !== parsed.length) {
+        onNotify('Backup contains invalid or duplicate records.');
         return;
       }
       setPendingImport(valid);
@@ -125,10 +125,10 @@ export function SettingsView({
           {/* Backup & Export card */}
           <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
             <h2 className="font-display text-lg font-semibold text-ink">
-              Phone Backup &amp; Export
+              Database Backup &amp; Export
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
-              Records stay only on this device with no sign-in. Save a backup regularly so you never lose entries.
+              Saved records are shared through Supabase. Export a backup before replacing records.
             </p>
 
             <input
@@ -178,8 +178,9 @@ export function SettingsView({
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      onImportRecords(pendingImport, 'merge');
+                    onClick={async () => {
+                      if (!window.confirm('Merge into Supabase and overwrite matching serials on all devices?')) return;
+                      if (!await onImportRecords(pendingImport, 'merge')) return;
                       setPendingImport(null);
                       onNotify(`Merged ${pendingImport.length} records.`);
                     }}
@@ -189,8 +190,9 @@ export function SettingsView({
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      onImportRecords(pendingImport, 'replace');
+                    onClick={async () => {
+                      if (!window.confirm('Replace ALL Supabase records on all devices with this backup?')) return;
+                      if (!await onImportRecords(pendingImport, 'replace')) return;
                       setPendingImport(null);
                       onNotify(`Restored ${pendingImport.length} records.`);
                     }}
@@ -224,7 +226,7 @@ export function SettingsView({
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-medium text-ink">
-                      Remove every saved record on this phone?
+                      Delete every Supabase record for all devices? Local backups will remain.
                     </span>
                     <div className="flex items-center gap-2">
                       <button
@@ -236,8 +238,8 @@ export function SettingsView({
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          onClearAll();
+                        onClick={async () => {
+                          if (!await onClearAll()) return;
                           onNotify('All records cleared.');
                           setConfirmClear(false);
                         }}

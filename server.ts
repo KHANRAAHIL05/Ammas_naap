@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { installLedger } from './database';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
@@ -85,6 +86,7 @@ const ALLOWED_MIME_TYPES = new Set([
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '10mb' }));
+  installLedger(app);
 
   app.post('/api/scan', async (req, res) => {
     try {
@@ -212,7 +214,7 @@ Never use a page number as a customer serial number. Ignore crossed-out values. 
     }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  app.listen(PORT, isProd ? '0.0.0.0' : '127.0.0.1', () => {
     console.log(`Amma's Naap server running at http://localhost:${PORT}`);
   });
 }

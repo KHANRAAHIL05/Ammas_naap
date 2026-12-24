@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import {installLedger,toRow,fromRow} from './database';
+import {MEASUREMENT_FIELDS} from './src/utils/ledgerMath';
+import type {CustomerRecord} from './src/types/ledger';
+
+const record:CustomerRecord = {
+  id:'demo', name:'Example', phone:'0012233445', alternatePhone:'0012223334',
+  serialNumber:3462,status:'Ready',garmentType:'Blouse',notes:'Check fit',
+  createdAt:'2026-01-01', updatedAt:'2026-01-02',
+  measurements:Object.fromEntries(MEASUREMENT_FIELDS.map(({key},i)=>[key,i+' 1/2'])),
+};
+
+test('allow only ledger fields and round-trip all measurements',()=>{
+  const row=toRow({...record,...{imageBase64:'discard',rawText:'discard'}},true);
+  assert.equal(Object.keys(row).length,30);
+  assert.deepEqual(fromRow(row),record);
+  assert.throws(()=>toRow({...record,notes:'data:image/png;base64,abc'}));
+});
+
+test('ledger routes enforce device authorization, serial pagination and conflict handling',async t=>{
+  const original=global.fetch;
+  const env=process.env;
+  process.env={...env,NODE_ENV:'production',LEDGER_DEVICE_KEY:'a'.repeat(40),
+    SUPABASE_SECRET_KEY:'fake',SUPABASE_URL:'https://example.supabase.co'};
+  const app=express();
+  app.use(express.json());
+  const server=app.listen(0,'127.0.0.1');
+  t.after(()=>{global.fetch=original;process.env=env;server.close()});
+  await new Promise(resolve=>server.once('listening',()=>resolve(true)));
+  const address=server.address() as {port:number};
+  const url='http://127.0.0.1:'+address.port;
+  process.env.APP_URL=url.replace('http:', 'https:');
+  installLedger(app);
+  let cookie='';
+  const send=(data:object,path='ledger')=>original(url+'/api/'+path,{method:'POST',
+    headers:{'Content-Type':'application/json',cookie},body:JSON.stringify(data)});
+  assert.equal((await send({action:'list'})).status,401);
+  assert.equal((await send({code:'wrong'},'pair')).status,401);
+  const pair=await send({code:process.env.LEDGER_DEVICE_KEY},'pair');
+  cookie=pair.headers.get('set-cookie')!.split(';')[0];
+  const row=toRow(record,true);
+  global.fetch=async(input,opts)=>{
+    const target=new URL(String(input));
+    assert.equal(new Headers(opts?.headers).get('apikey'),'fake');
+    if (target.pathname.endsWith('silai_restore_v1')) return new Response(null,{status:204});
+    if (opts?.method==='PATCH' && target.searchParams.get('updated_at')!=='eq.2026-01-02') return Response.json([]);
+    return Response.json(target.searchParams.has('serial_number')?[]:[row]);
+  };
+  assert.deepEqual(await (await send({action:'list'})).json(),[record]);
+  for(const action of ['add','edit','delete']){
+    assert.deepEqual(await (await send({action,record,id:record.id,updatedAt:record.updatedAt})).json(),record);
+  }
+  assert.equal((await send({action:'edit',record,id:record.id,updatedAt:'old'})).status,409);
+  assert.equal((await send({action:'restore',items:[record],expected:{}})).status,200);
+});

@@ -165,7 +165,7 @@ export function validateRecordInput(
   const serialNum = Number(input.serialNumber);
 
   if (!Number.isInteger(serialNum) || serialNum < 1) {
-    errors.serialNumber = 'Enter a valid page serial number (1 or higher).';
+    errors.serialNumber = 'Enter a valid serial number (1 or higher).';
   } else {
     const duplicate = existingRecords.find(
       (r) => r.serialNumber === serialNum && r.id !== editingId,
@@ -308,7 +308,7 @@ Context:
 - Each customer entry has a unique positive serial number.
 - Currently around serial #${latest} with ${records.length} digital records saved right now.
 - Primary user is my mother on a mobile phone, so every screen MUST stay super simple, high-contrast, thumb-friendly (44-48px+ touch targets), with a fixed 4-tab bottom navigation bar.
-- Storage constraint: NO login, NO database, local-only browser persistence using localStorage key "${STORAGE_KEY}".
+- Storage constraint: Express with Supabase, legacy browser records at "${STORAGE_KEY}".
 
 Tech Stack & Architecture:
 - Frontend: React 19 + TypeScript + Vite + Tailwind CSS v4 (mobile-first, expands cleanly to desktop).
@@ -344,7 +344,7 @@ Key File Structure:
 - src/types/ledger.ts (Data interfaces & types)
 - src/utils/ledgerMath.ts (Serial numbering, multi-field search across name/phone/serial, validation, CSV/JSON export & import)
 - src/utils/ledgerMath.test.ts (node:test unit tests)
-- src/hooks/useLedgerStore.ts (localStorage CRUD state hook)
+- src/hooks/useLedgerStore.ts (Supabase-backed CRUD state hook)
 - src/components/TopBar.tsx & BottomNav.tsx (Navigation chrome)
 - src/components/RecordsView.tsx (Search by name/phone/serial #, filter by status)
 - src/components/RecordDetailSheet.tsx (Full sheet with Call/WhatsApp buttons, edit/delete)

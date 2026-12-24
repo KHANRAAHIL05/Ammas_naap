@@ -13,7 +13,7 @@ import { applyTheme, loadSavedTheme, type AppThemeId } from './utils/themes';
 
 export default function App() {
   const {
-    records,
+    records, ready, busy, error, locked, refresh, pair, legacy, migrate, dismiss,
     addRecord,
     updateRecord,
     deleteRecord,
@@ -91,12 +91,12 @@ export default function App() {
   }, []);
 
   const handleSaveEntry = useCallback(
-    (data: Omit<CustomerRecord, 'id' | 'createdAt' | 'updatedAt'>, editingId?: string) => {
+    async (data: Omit<CustomerRecord, 'id' | 'createdAt' | 'updatedAt'>, editingId?: string) => {
       if (editingId) {
-        updateRecord(editingId, data);
+        if (!await updateRecord(editingId, data)) return;
         showToast(`Updated #${data.serialNumber} ${data.name}`);
       } else {
-        addRecord(data);
+        if (!await addRecord(data)) return;
         showToast(`Saved #${data.serialNumber} ${data.name}`);
       }
       setEditingRecord(null);
@@ -109,14 +109,33 @@ export default function App() {
   );
 
   const handleDeleteRecord = useCallback(
-    (id: string) => {
+    async (id: string) => {
       const target = records.find((r) => r.id === id);
-      deleteRecord(id);
+      if (!await deleteRecord(id)) return;
       if (target) {
         showToast(`Deleted #${target.serialNumber} ${target.name}`);
       }
     },
     [deleteRecord, records, showToast],
+  );
+
+  const localMissing = useMemo(()=>{
+    const serials = new Set(records.map(r=>r.serialNumber));
+    return legacy?.filter(r=>!serials.has(r.serialNumber)).length || 0;
+  },[records,legacy]);
+  const actionStyle = 'min-h-[48px] rounded-xl bg-accent text-accent-fg px-5 font-semibold';
+  if (!ready || locked) return (
+    <main className="mx-auto max-w-md p-6 mt-16 space-y-5 text-ink">
+      <h1 className="font-display text-3xl">Amma’s Naap</h1>
+      {error && <p role="alert">{error}</p>}
+      {locked ? <form className="grid gap-4" onSubmit={e=>{
+        e.preventDefault();
+        void pair(String(new FormData(e.currentTarget).get('code')).trim());
+      }}>
+        <input type="password" name="code" required aria-label="Device key" placeholder="Private device key" className="bg-surface border p-3 rounded-xl"/>
+        <button className={actionStyle} disabled={busy}>Authorize this device</button>
+      </form> : error ? <button className={actionStyle} onClick={refresh}>Try again</button> : <p>Loading records…</p>}
+    </main>
   );
 
   return (
@@ -128,6 +147,16 @@ export default function App() {
       />
 
       <main className="flex-1 pb-24 md:pb-12">
+        {busy && <div role="status" className="fixed inset-0 z-[110] grid place-items-center bg-black/25"><span className="bg-surface rounded-xl p-5">Syncing…</span></div>}
+        {error && <div role="alert" className="fixed top-4 inset-x-4 z-[120] mx-auto max-w-lg bg-surface text-danger border rounded-2xl shadow-lg p-4">{error} <button className="min-h-[44px] px-3 font-bold" onClick={dismiss}>Dismiss</button></div>}
+        {activeTab === 'records' && <div className="mx-auto max-w-6xl px-4 pt-4 flex items-center gap-4 flex-wrap">
+          <button onClick={refresh} className="min-h-[44px] px-4 border border-line bg-surface rounded-xl font-semibold">Refresh records</button>
+          {legacy === null && <p>Check your local backup. Some saved entries could not be read.</p>}
+          {localMissing > 0 &&
+            <button className={actionStyle} onClick={async()=>{
+              if (window.confirm('Copy missing serials to Supabase? Matching serials will be skipped. Your local copy will remain.') && await migrate()) showToast('Local records copied.');
+            }}>Import {localMissing} local records</button>}
+        </div>}
         {activeTab === 'records' && (
           <RecordsView
             records={records}
