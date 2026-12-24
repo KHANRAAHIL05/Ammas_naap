@@ -1,0 +1,6 @@
+{
+  "name": "Silai Book",
+  "description": "Mobile-first digital measurement book and customer tally ledger for Indian women's attire boutiques with camera scan auto-fill.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

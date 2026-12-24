@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-paper: var(--theme-paper);
+  --color-surface: var(--theme-surface);
+  --color-surface-muted: var(--theme-surface-muted);
+  --color-surface-subtle: var(--theme-surface-subtle);
+  --color-line: var(--theme-line);
+  --color-line-strong: var(--theme-line-strong);
+  --color-ink: var(--theme-ink);
+  --color-ink-muted: var(--theme-ink-muted);
+  --color-ink-soft: var(--theme-ink-soft);
+  --color-ink-placeholder: var(--theme-ink-placeholder);
+  --color-accent: var(--theme-accent);
+  --color-accent-dark: var(--theme-accent-dark);
+  --color-accent-tint: var(--theme-accent-tint);
+  --color-accent-tint-border: var(--theme-accent-tint-border);
+  --color-accent-tint-text: var(--theme-accent-tint-text);
+  --color-accent-fg: var(--theme-accent-fg);
+  --color-gold: var(--theme-gold);
+  --color-forest: var(--theme-forest);
+  --color-danger: var(--theme-danger);
+  --color-danger-bg: var(--theme-danger-bg);
+  --color-danger-border: var(--theme-danger-border);
+}
+
+/* Theme 1: Sage (Default — airy cotton-sage & peacock teal) */
+:root,
+:root[data-theme="sage"] {
+  color-scheme: light;
+  --theme-paper: #F6F9F7;
+  --theme-surface: #FFFFFF;
+  --theme-surface-muted: #EAF1EC;
+  --theme-surface-subtle: #E2EBE5;
+  --theme-line: #D7E2DC;
+  --theme-line-strong: #C0D0C8;
+  --theme-ink: #1C2B27;
+  --theme-ink-muted: #4A5E59;
+  --theme-ink-soft: #5F736E;
+  --theme-ink-placeholder: #7C908A;
+  --theme-accent: #2E6F65;
+  --theme-accent-dark: #23574F;
+  --theme-accent-tint: #E6F2EE;
+  --theme-accent-tint-border: #BDD7CE;
+  --theme-accent-tint-text: #1D4841;
+  --theme-accent-fg: #FFFFFF;
+  --theme-gold: #96662B;
+  --theme-forest: #236B53;
+  --theme-danger: #9F2A2A;
+  --theme-danger-bg: #FBF2F2;
+  --theme-danger-border: #E5C5C5;
+}
+
+/* Theme 2: Blush (Soft petal-ivory & dusty rose) */
+:root[data-theme="blush"] {
+  color-scheme: light;
+  --theme-paper: #FCF7F8;
+  --theme-surface: #FFFFFF;
+  --theme-surface-muted: #F5EBEF;
+  --theme-surface-subtle: #EFE1E7;
+  --theme-line: #E8D5DC;
+  --theme-line-strong: #D4B9C3;
+  --theme-ink: #2D1F25;
+  --theme-ink-muted: #5F4952;
+  --theme-ink-soft: #755E67;
+  --theme-ink-placeholder: #947D86;
+  --theme-accent: #9E4A60;
+  --theme-accent-dark: #7E364A;
+  --theme-accent-tint: #F8ECEF;
+  --theme-accent-tint-border: #E3C2CC;
+  --theme-accent-tint-text: #652839;
+  --theme-accent-fg: #FFFFFF;
+  --theme-gold: #96662B;
+  --theme-forest: #2A6E56;
+  --theme-danger: #9F2A2A;
+  --theme-danger-bg: #FDF2F2;
+  --theme-danger-border: #E8C5C5;
+}
+
+/* Theme 3: Lavender (Airy pearl & muted plum-indigo) */
+:root[data-theme="lavender"] {
+  color-scheme: light;
+  --theme-paper: #F7F6FB;
+  --theme-surface: #FFFFFF;
+  --theme-surface-muted: #EDEBF5;
+  --theme-surface-subtle: #E4E0F0;
+  --theme-line: #DCD7EA;
+  --theme-line-strong: #C5BDD9;
+  --theme-ink: #231F33;
+  --theme-ink-muted: #504A66;
+  --theme-ink-soft: #66607D;
+  --theme-ink-placeholder: #857F9A;
+  --theme-accent: #5E4D8A;
+  --theme-accent-dark: #493A6E;
+  --theme-accent-tint: #EFEBF8;
+  --theme-accent-tint-border: #CFC5E6;
+  --theme-accent-tint-text: #3A2C5C;
+  --theme-accent-fg: #FFFFFF;
+  --theme-gold: #96662B;
+  --theme-forest: #246A54;
+  --theme-danger: #9F2A2A;
+  --theme-danger-bg: #FBF2F2;
+  --theme-danger-border: #E5C5C5;
+}
+
+/* Theme 4: Sandal (Warm ivory-linen & soft sandalwood) */
+:root[data-theme="sandal"] {
+  color-scheme: light;
+  --theme-paper: #FBF8F3;
+  --theme-surface: #FFFFFF;
+  --theme-surface-muted: #F3ECE0;
+  --theme-surface-subtle: #EAE0D1;
+  --theme-line: #E3D7C5;
+  --theme-line-strong: #CEBFA7;
+  --theme-ink: #29221A;
+  --theme-ink-muted: #5C4F40;
+  --theme-ink-soft: #716353;
+  --theme-ink-placeholder: #8F8070;
+  --theme-accent: #8A5E36;
+  --theme-accent-dark: #6D4826;
+  --theme-accent-tint: #F6EDE2;
+  --theme-accent-tint-border: #DEC7AC;
+  --theme-accent-tint-text: #56381C;
+  --theme-accent-fg: #FFFFFF;
+  --theme-gold: #8A5E36;
+  --theme-forest: #2A6A52;
+  --theme-danger: #9F2A2A;
+  --theme-danger-bg: #FBF2F2;
+  --theme-danger-border: #E5C5C5;
+}
+
+/* Theme 5: Night (Calm soft dark mode) */
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --theme-paper: #121716;
+  --theme-surface: #1A2220;
+  --theme-surface-muted: #242E2B;
+  --theme-surface-subtle: #2C3835;
+  --theme-line: #2E3B37;
+  --theme-line-strong: #3E4F4A;
+  --theme-ink: #EDF3F1;
+  --theme-ink-muted: #B6C6C1;
+  --theme-ink-soft: #96AAA4;
+  --theme-ink-placeholder: #738781;
+  --theme-accent: #63B3A5;
+  --theme-accent-dark: #7CC2B6;
+  --theme-accent-tint: #1E332F;
+  --theme-accent-tint-border: #2E524B;
+  --theme-accent-tint-text: #A6DFD5;
+  --theme-accent-fg: #0E1F1C;
+  --theme-gold: #E0B268;
+  --theme-forest: #65C49E;
+  --theme-danger: #F08080;
+  --theme-danger-bg: #321E1E;
+  --theme-danger-border: #5E3434;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--theme-paper);
+    color: var(--theme-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  dialog::backdrop {
+    background-color: rgba(18, 23, 22, 0.5);
+    backdrop-filter: blur(3px);
+  }
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
