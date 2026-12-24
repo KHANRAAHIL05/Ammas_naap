@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Amma's Naap",
+  "short_name": "Amma's Naap",
+  "description": "Family tailoring measurements, contacts and billing.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#762238",
+  "background_color": "#faf9f6",
+  "icons": [
+    {"src": "/naap-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/naap-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/naap-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
