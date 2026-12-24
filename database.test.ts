@@ -15,7 +15,7 @@ const record:CustomerRecord = {
 
 test('allow only ledger fields and round-trip all measurements',()=>{
   const row=toRow({...record,...{imageBase64:'discard',rawText:'discard'}},true);
-  assert.equal(Object.keys(row).length,48);
+  assert.equal(Object.keys(row).length,51);
   assert.deepEqual(fromRow(row),record);
   assert.throws(()=>toRow({...record,notes:'data:image/png;base64,abc'}));
 });
@@ -76,4 +76,20 @@ test('empty entries rejected and absent measurements stay null',()=>{
   assert.equal(row.phone,null);
   assert.equal(row.chest,null);
   assert.deepEqual(fromRow(row).measurements,{salwarBelt:'34',plazoBelt:'33',zipper:'Side'});
+});
+
+import {indiaDay,reminder,calendarLink} from './src/utils/delivery';
+test('December order and January delivery in India',()=>{
+  const order = {...record,garmentCount:4,acceptedOn:'2026-12-25',deliveryOn:'2027-01-05'};
+  assert.deepEqual(fromRow(toRow(order,true)),order);
+  assert.equal(indiaDay(new Date('2027-01-04T18:30:00Z')),'2027-01-05');
+  assert.equal(reminder(order,'2027-01-01'),'');
+  assert.equal(reminder(order,'2027-01-02'),'Due in 3 days');
+  assert.equal(reminder(order,'2027-01-04'),'Due tomorrow');
+  assert.equal(reminder(order,'2027-01-05'),'Due today');
+  assert.equal(reminder(order,'2027-01-06'),'Overdue');
+  assert.equal(reminder({...order,status:'Delivered'},'2027-01-06'),'');
+  assert.match(calendarLink(3462,order.deliveryOn),/20270105T033000Z/);
+  for(const garmentCount of [0,-1,2.5]) assert.throws(()=>toRow({...order,garmentCount}));
+  for(const deliveryOn of ['2026-12-24','2027-02-29']) assert.throws(()=>toRow({...order,deliveryOn}));
 });

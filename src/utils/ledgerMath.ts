@@ -82,7 +82,7 @@ export function fullLabel(field: MeasurementFieldMeta) {
 }
 
 export function hasDetails(r: Partial<CustomerRecord>) {
-  return [r.name, r.phone, r.alternatePhone, r.notes, ...MEASUREMENT_FIELDS.map(f=>r.measurements?.[f.key])]
+  return r.garmentCount != null || [r.acceptedOn, r.deliveryOn, r.name, r.phone, r.alternatePhone, r.notes, ...MEASUREMENT_FIELDS.map(f=>r.measurements?.[f.key])]
     .some(value=>typeof value === 'string' && value.trim() !== '');
 }
 
@@ -245,7 +245,7 @@ export function recordsToCsv(records: CustomerRecord[]): string {
     'Status',
     ...MEASUREMENT_FIELDS.map(fullLabel),
     'Notes',
-    'Updated At',
+    'Garments', 'Accepted', 'Delivery', 'Updated At',
   ];
 
   const rows = [...records]
@@ -260,7 +260,7 @@ export function recordsToCsv(records: CustomerRecord[]): string {
         r.status,
         ...MEASUREMENT_FIELDS.map((f) => r.measurements[f.key] ?? ''),
         r.notes ?? '',
-        r.updatedAt,
+        r.garmentCount ?? '', r.acceptedOn ?? '', r.deliveryOn ?? '', r.updatedAt,
       ]
         .map(csvEscape)
         .join(',');
@@ -311,6 +311,9 @@ export function normalizeImportedRecords(rawData: unknown): CustomerRecord[] {
         : rec.garmentType ? matchGarmentType(rec.garmentType) : '',
       status,
       measurements,
+      ...(rec.garmentCount != null && {garmentCount:rec.garmentCount}),
+      ...(rec.acceptedOn && {acceptedOn:rec.acceptedOn}),
+      ...(rec.deliveryOn && {deliveryOn:rec.deliveryOn}),
       notes: typeof rec.notes === 'string' ? rec.notes.trim() : undefined,
       createdAt: typeof rec.createdAt === 'string' ? rec.createdAt : now,
       updatedAt: typeof rec.updatedAt === 'string' ? rec.updatedAt : now,

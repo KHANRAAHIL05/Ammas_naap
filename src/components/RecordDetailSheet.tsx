@@ -1,3 +1,4 @@
+import { calendarLink, displayDate, indiaDay } from '../utils/delivery';
 import { GROUPS } from '../utils/ledgerMath';
 import { useEffect, useRef, useState } from 'react';
 import { MessageCircle, Pencil, Phone, Trash2, X } from 'lucide-react';
@@ -149,6 +150,18 @@ export function RecordDetailSheet({
               </span>
             </p>
           )}
+
+          {(record.acceptedOn || record.deliveryOn || record.garmentCount) && <section className="space-y-2 rounded-xl border border-line p-4">
+            <h3 className="font-display text-lg font-semibold">Order details</h3>
+            {record.garmentCount && <p>Total garments · {record.garmentCount}</p>}
+            {record.acceptedOn && <p>Accepted · {displayDate(record.acceptedOn)}</p>}
+            {record.deliveryOn && <p>Delivery · {displayDate(record.deliveryOn)}</p>}
+            {record.deliveryOn && record.deliveryOn >= indiaDay() && record.status !== 'Delivered' && <>
+              <a className="flex min-h-12 items-center justify-center rounded-xl bg-accent px-3 text-white font-semibold"
+                target="_blank" rel="noopener noreferrer" href={calendarLink(record.serialNumber,record.deliveryOn)}>Add to Google Calendar</a>
+              <p className="text-sm">For phone alerts, choose a notification and save the 9 AM India time event. Update or cancel it separately in Calendar.</p>
+            </>}
+          </section>}
 
           {/* Measurements grouped cleanly */}
           {filledGroups.length > 0 ? (

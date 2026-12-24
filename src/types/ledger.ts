@@ -67,6 +67,9 @@ export interface CustomerRecord {
   garmentType: GarmentType;
   status: OrderStatus;
   measurements: Measurements;
+  garmentCount?: number;
+  acceptedOn?: string;
+  deliveryOn?: string;
   notes?: string;
   alternatePhone?: string;
   createdAt: string;

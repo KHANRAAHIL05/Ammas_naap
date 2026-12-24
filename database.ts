@@ -1,3 +1,4 @@
+import { orderError } from './src/utils/delivery.js';
 import { authUrl, publishableKey } from './src/authConfig.js';
 import { randomUUID } from 'node:crypto';
 import type { Express } from 'express';
@@ -13,6 +14,8 @@ class Failure extends Error {
 export function toRow(input: CustomerRecord, importing = false): Row {
   const invalid = new Failure(400, 'Check the serial, name, phone and measurements.');
   if (!input || !hasDetails(input)) throw new Failure(400, 'Enter at least one detail to save.');
+  const issue = orderError(input);
+  if (issue) throw new Failure(400,issue);
   input = {...input, name:input.name ?? '', phone:input.phone ?? ''};
   if (typeof input.name !== 'string' || typeof input.phone !== 'string' ||
       !validateRecordInput(input, []).valid || Number(input.serialNumber) > 2147483647) throw invalid;
@@ -20,6 +23,7 @@ export function toRow(input: CustomerRecord, importing = false): Row {
   const row: Row = {
     serial_number: r.serialNumber, name: r.name || null, phone: r.phone || null,
     alternate_phone: r.alternatePhone || null, garment_type: r.garmentType || null,
+    garment_count:r.garmentCount ?? null, accepted_on:r.acceptedOn ?? null, delivery_on:r.deliveryOn ?? null,
     status: r.status, notes: r.notes || null,
   };
   for (const {key} of MEASUREMENT_FIELDS) {
@@ -45,6 +49,9 @@ export function fromRow(row: Row): CustomerRecord {
     id: String(row.id), serialNumber: Number(row.serial_number), name: String(row.name ?? ''),
     phone: String(row.phone ?? ''), alternatePhone: String(row.alternate_phone || ''),
     status: row.status as CustomerRecord['status'], garmentType: (row.garment_type || '') as CustomerRecord['garmentType'],
+    ...(row.garment_count && {garmentCount:Number(row.garment_count)}),
+    ...(row.accepted_on && {acceptedOn:String(row.accepted_on)}),
+    ...(row.delivery_on && {deliveryOn:String(row.delivery_on)}),
     measurements, notes: String(row.notes || ''), createdAt: String(row.created_at), updatedAt: String(row.updated_at),
   };
 }

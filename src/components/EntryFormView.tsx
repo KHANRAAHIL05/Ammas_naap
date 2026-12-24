@@ -1,3 +1,4 @@
+import { orderError, indiaDay } from '../utils/delivery';
 import { useState } from 'react';
 import { ArrowLeft, Camera, Check, Info } from 'lucide-react';
 import type {
@@ -69,7 +70,12 @@ export function EntryFormView({
   const [errors, setErrors] = useState<{ serialNumber?: string; name?: string; phone?: string }>({});
 
   const serial = serialInput.trim() || String(editingRecord?.serialNumber ?? initialSerial);
-  const canSave = hasDetails({name,phone,alternatePhone,notes,measurements});
+  const [count,setCount] = useState(String(editingRecord?.garmentCount ?? ''));
+  const [accepted,setAccepted] = useState(editingRecord?.acceptedOn ?? '');
+  const [delivery,setDelivery] = useState(editingRecord?.deliveryOn ?? '');
+  const order = {garmentCount:count ? Number(count) : undefined, acceptedOn:accepted || undefined, deliveryOn:delivery || undefined};
+  const issue = orderError(order);
+  const canSave = !issue && hasDetails({...order,name,phone,alternatePhone,notes,measurements});
 
   const handleMeasureChange = (key: keyof Measurements, value: string) => {
     setMeasurements((prev) => ({ ...prev, [key]: value }));
@@ -104,6 +110,7 @@ export function EntryFormView({
         phone: phone.trim(),
         alternatePhone: alternatePhone.trim() || undefined,
         garmentType,
+        ...order,
         status,
         measurements: cleanedMeasurements,
         notes: notes.trim() || undefined,
@@ -310,6 +317,28 @@ export function EntryFormView({
             </div>
           </div>
         </div>
+
+        <fieldset className="rounded-2xl border border-line bg-surface p-4">
+          <legend className="px-2 font-display text-lg font-semibold">Order details</legend>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="min-w-0">Total garments
+              <input type="number" min="1" step="1" inputMode="numeric" value={count} onChange={e=>setCount(e.target.value)}
+                className="mt-2 block w-full h-12 rounded-xl border border-line-strong bg-surface px-3"/>
+            </label>
+            <div className="min-w-0">
+              <label>Accepted on
+                <input type="date" value={accepted} onChange={e=>setAccepted(e.target.value)}
+                  className="mt-2 block min-w-0 w-full h-12 rounded-xl border border-line-strong bg-surface px-3"/>
+              </label>
+              <button type="button" className="min-h-11 px-2 text-accent font-semibold" onClick={()=>setAccepted(indiaDay())}>Use today</button>
+            </div>
+            <label className="min-w-0">Delivery date
+              <input type="date" value={delivery} min={accepted} onChange={e=>setDelivery(e.target.value)}
+                className="mt-2 block min-w-0 w-full h-12 rounded-xl border border-line-strong bg-surface px-3"/>
+            </label>
+          </div>
+          {issue && <p role="alert" className="text-red-800 bg-white p-2">{issue}</p>}
+        </fieldset>
 
         {GROUPS.map(group => {
           const fields = MEASUREMENT_FIELDS.filter(field => field.group === group &&
