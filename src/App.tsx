@@ -1,3 +1,4 @@
+import { ContactsView } from './components/ContactsView';
 import { auth } from './auth';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomNav } from './components/BottomNav';
@@ -183,6 +184,7 @@ export default function App() {
           />
         )}
 
+        {activeTab === 'contacts' && <ContactsView records={records} />}
         {activeTab === 'settings' && (
           <SettingsView
             records={records}

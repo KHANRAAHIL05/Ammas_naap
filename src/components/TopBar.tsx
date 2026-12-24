@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Plus, ContactRound } from 'lucide-react';
 import type { AppTab } from '../types/ledger';
 
 interface TopBarProps {
@@ -10,13 +10,14 @@ interface TopBarProps {
 export function TopBar({ activeTab, onNavigate, onStartNew }: TopBarProps) {
   const navLinks: Array<{ id: AppTab; label: string }> = [
     { id: 'records', label: 'Records' },
+    { id: 'contacts', label: 'Contacts', },
     { id: 'scan', label: 'Scan' },
     { id: 'settings', label: 'Settings' },
   ];
 
   return (
     <header className="sticky top-0 z-30 h-[52px] md:h-[64px] border-b border-line bg-paper/92 backdrop-blur-md">
-      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
         {/* Zone 1: Single text element wordmark */}
         <button
           type="button"
@@ -61,9 +62,11 @@ export function TopBar({ activeTab, onNavigate, onStartNew }: TopBarProps) {
           <span>New Entry</span>
         </button>
 
-        <span className="md:hidden text-xs font-medium text-ink-soft whitespace-nowrap">
-          Measurement Ledger
-        </span>
+        <button type="button" onClick={()=>onNavigate('contacts')}
+          aria-current={activeTab==='contacts'?'page':undefined}
+          className="md:hidden flex min-h-[44px] items-center gap-1 text-sm font-bold text-accent">
+          <ContactRound size={18}/> Contacts
+        </button>
       </div>
     </header>
   );

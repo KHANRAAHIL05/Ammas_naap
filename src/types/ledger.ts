@@ -1,4 +1,4 @@
-export type AppTab = 'records' | 'new' | 'scan' | 'settings';
+export type AppTab = 'records' | 'new' | 'scan' | 'settings' | 'contacts';
 
 export type GarmentType =
   | ''

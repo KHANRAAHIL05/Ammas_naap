@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {findContacts, makeBill, recipient} from './bill';
+const person={name:'Sample',phone:'98765 43210',alternatePhone:'12345 67890',serialNumber:3462,notes:'private',measurements:{waist:'32'}};
+test('contact search returns only contact fields',()=>{
+  for(const query of ['amp','76543','4567','#3462']){
+    const [result]=findContacts([person],query);
+    assert.equal(result.serialNumber,3462);
+    assert.ok(!('notes' in result) && !('measurements' in result));
+  }
+  assert.equal(findContacts([person],'').length,0);
+});
+test('bill requires stitching and skips unused extras',()=>{
+  for(const amount of ['','0','-30','1e2','12.003']) assert.equal(makeBill(person,amount,[],'Today'),null);
+  assert.equal(makeBill(person,'40',[{label:'Lining',price:''}],'Today'),null);
+  const result=makeBill(person,'500.10',[{label:'',price:''},{label:'Lining',price:'80.20'},{label:'Lace',price:'20'}],'Today')!;
+  assert.equal(result.total,60030);
+  assert.ok(result.message.includes('600.30') && !result.message.includes('private'));
+});
+test('WhatsApp phone formatting',()=>{
+  assert.equal(recipient('98765 43210'),'919876543210');
+  assert.equal(recipient('+1 (204) 555-0123'),'12045550123');
+  assert.equal(recipient('123'),'');
+});
