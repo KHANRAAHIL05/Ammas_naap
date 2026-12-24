@@ -78,58 +78,21 @@ test('empty entries rejected and absent measurements stay null',()=>{
   assert.deepEqual(fromRow(row).measurements,{salwarBelt:'34',plazoBelt:'33',zipper:'Side'});
 });
 
-import {indiaDay,reminder,calendarLink} from './src/utils/delivery';
+import {indiaDay,calendarFile,calendarLink} from './src/utils/delivery';
 test('December order and January delivery in India',()=>{
   const order = {...record,garmentCount:4,acceptedOn:'2026-12-25',deliveryOn:'2027-01-05'};
   assert.deepEqual(fromRow(toRow(order,true)),order);
   assert.equal(indiaDay(new Date('2027-01-04T18:30:00Z')),'2027-01-05');
-  assert.equal(reminder(order,'2027-01-01'),'');
-  assert.equal(reminder(order,'2027-01-02'),'Due in 3 days');
-  assert.equal(reminder(order,'2027-01-04'),'Due tomorrow');
-  assert.equal(reminder(order,'2027-01-05'),'Due today');
-  assert.equal(reminder(order,'2027-01-06'),'Overdue');
-  assert.equal(reminder({...order,status:'Delivered'},'2027-01-06'),'');
-  assert.match(calendarLink(3462,order.deliveryOn),/20270105T033000Z/);
+  assert.match(decodeURIComponent(calendarLink(3462,order.deliveryOn)),/20270105\/20270106/);
   for(const garmentCount of [0,-1,2.5]) assert.throws(()=>toRow({...order,garmentCount}));
   for(const deliveryOn of ['2026-12-24','2027-02-29']) assert.throws(()=>toRow({...order,deliveryOn}));
 });
 
-import deadlines from './api/deadlines';
-test('daily digest only sends to the configured recipient after activation',async t=>{
-  const env=process.env;
-  const original=global.fetch;
-  t.after(()=>{process.env=env; global.fetch=original;});
-  process.env={...env,CRON_SECRET:'test',WA_ENABLED:'false',WA_TO:'919999999999',WA_PHONE_ID:'123',WA_TOKEN:'fake',SUPABASE_SECRET_KEY:'fake',SUPABASE_URL:authUrl};
-  const requests:string[]=[];
-  global.fetch=async (url,init)=>{
-    requests.push(String(url));
-    if(String(url).includes('graph.facebook.com')){
-      const msg=JSON.parse(String(init?.body));
-      assert.equal(msg.to,process.env.WA_TO);
-      assert.equal(msg.template.components[0].parameters[1].text,'#7 (today)');
-      return Response.json({messages:[{id:'mock'}]});
-    }
-    return Response.json([{day:'2027-01-05',total:1,summary:'#7 (today)'}]);
-  };
-  const res={statusCode:0,setHeader(){},end(){}};
-  const run=(authorization:string)=>deadlines({method:'GET',headers:{authorization}} as any,res as any);
-  await run('wrong');
-  assert.equal(res.statusCode,401);
-  await run('Bearer test');
-  assert.equal(requests.length,0);
-  process.env.WA_ENABLED='true';
-  await run('Bearer test');
-  assert.equal(res.statusCode,204);
-  assert.equal(requests.length,3);
-});
-
-import {summary,supported} from './push';
-import * as webpush from 'web-push';
-test('mobile summary and Android provider restriction',()=>{
-  assert.equal(summary({late:2,today:0,tomorrow:1,soon:3}),'2 overdue · 1 due tomorrow · 3 due in 2–3 days');
-  const s={endpoint:'https://fcm.googleapis.com/fcm/send/abcdefghijk:123',keys:{auth:'a'.repeat(22),p256dh:webpush.generateVAPIDKeys().publicKey}};
-  assert.ok(supported(s));
-  assert.ok(!supported({...s,endpoint:'https://example.com/fcm/send/abcdefghijk:123'}));
-  const details=webpush.generateRequestDetails(s,'test',{vapidDetails:{...webpush.generateVAPIDKeys(),subject:'https://ammas-naap.vercel.app'}});
-  assert.equal(details.method,'POST');
+test('manual calendars preserve year-end dates and omit alarms',()=>{
+  const file=calendarFile(3462,'2026-12-31');
+  assert.ok(file.includes('DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101'));
+  assert.ok(file.includes('SUMMARY:Boutique delivery #3462'));
+  assert.ok(!file.includes('VALARM'));
+  assert.throws(()=>calendarFile(2,'2027-02-29'));
+  assert.throws(()=>calendarFile(2,'2027-01-01\r\nSUMMARY:bad'));
 });

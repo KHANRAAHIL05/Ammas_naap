@@ -1,4 +1,3 @@
-import { DeliveryAlerts } from './DeliveryAlerts';
 import { InstallApp } from './InstallApp';
 import { auth } from '../auth';
 import { useMemo } from 'react';
@@ -36,7 +35,6 @@ export function SettingsView({
         </p>
       </div>
 
-      <DeliveryAlerts />
       <InstallApp />
       <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
         <h2 className="font-display text-lg font-semibold text-ink">

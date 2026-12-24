@@ -19,17 +19,26 @@ export function displayDate(day: string) {
   return new Date(day).toLocaleDateString('en-IN',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
 }
 
-export function reminder(record: CustomerRecord, today: string) {
-  if (!record.deliveryOn || record.status === 'Delivered') return '';
-  const days = (Date.parse(record.deliveryOn) - Date.parse(today)) / 86400000;
-  if (days < 0) return 'Overdue';
-  return ['Due today','Due tomorrow','Due in 2 days','Due in 3 days'][days] || '';
+// All-day events keep the register date on phones in different time zones.
+function event(serial:number, day:string) {
+  if (!Number.isSafeInteger(serial) || serial<1 || !day || orderError({deliveryOn:day})) throw new Error('Invalid delivery');
+  const next = new Date(day);
+  next.setUTCDate(next.getUTCDate()+1);
+  return {title:'Boutique delivery #'+serial, start:day.replaceAll('-',''),
+    end:next.toISOString().slice(0,10).replaceAll('-','')};
 }
 
-// Only the serial goes to Calendar. 09:00 India time is 03:30 UTC.
-export function calendarLink(serial: number, day: string) {
-  const date = day.replaceAll('-','');
-  const params = new URLSearchParams({action:'TEMPLATE', text:'Boutique delivery #' + serial,
-    dates:date+'T033000Z/'+date+'T040000Z', ctz:'Asia/Kolkata'});
-  return 'https://calendar.google.com/calendar/render?' + params;
+export function calendarLink(serial:number,day:string) {
+  const {title,start,end}=event(serial,day);
+  const params=new URLSearchParams({action:'TEMPLATE',text:title,dates:start+'/'+end});
+  return 'https://calendar.google.com/calendar/render?'+params;
+}
+
+export function calendarFile(serial:number,day:string) {
+  const {title,start,end}=event(serial,day);
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ammas Naap//Delivery//EN',
+    'BEGIN:VEVENT','UID:delivery-'+serial+'@ammas-naap.vercel.app','DTSTAMP:'+stamp,
+    'DTSTART;VALUE=DATE:'+start,'DTEND;VALUE=DATE:'+end,'SUMMARY:'+title,
+    'TRANSP:TRANSPARENT','END:VEVENT','END:VCALENDAR',''].join('\r\n');
 }

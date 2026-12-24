@@ -1,5 +1,5 @@
-import { displayDate, indiaDay, reminder } from '../utils/delivery';
-import { useEffect, useMemo, useState } from 'react';
+import { displayDate } from '../utils/delivery';
+import { useMemo, useState } from 'react';
 import { Camera, ChevronRight, Palette, Plus, Search, X } from 'lucide-react';
 import type { CustomerRecord, OrderStatus } from '../types/ledger';
 import type { AppThemeId } from '../utils/themes';
@@ -42,15 +42,6 @@ export function RecordsView({
   onOpenScan,
 }: RecordsViewProps) {
   const [query, setQuery] = useState('');
-  const [today,setToday] = useState(()=>indiaDay());
-  useEffect(()=>{
-    const update = () => setToday(indiaDay());
-    const timer = window.setInterval(update,60000);
-    document.addEventListener('visibilitychange',update);
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange',update); };
-  },[]);
-  const due = useMemo(()=>records.filter(r=>reminder(r,today))
-    .sort((a,b)=>a.deliveryOn!.localeCompare(b.deliveryOn!)),[records,today]);
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'all'>('all');
   const [showThemePicker, setShowThemePicker] = useState(false);
 
@@ -146,16 +137,6 @@ export function RecordsView({
         </div>
       )}
 
-      {due.length > 0 && <section aria-label="Delivery reminders" className="mb-5 rounded-2xl border border-line bg-surface p-4">
-        <h2 aria-live="polite" className="font-display text-xl font-semibold">Delivery reminders ({due.length})</h2>
-        <div className="mt-2 max-h-60 overflow-y-auto">
-          {due.map(r=><button key={r.id} onClick={()=>onSelectRecord(r)}
-            className="flex w-full min-h-14 flex-wrap items-center justify-between gap-2 border-t border-line py-2 text-left">
-            <span className="break-words max-w-full">#{r.serialNumber} {r.name}</span>
-            <strong className="text-accent">{reminder(r,today)} · {displayDate(r.deliveryOn!)}</strong>
-          </button>)}
-        </div>
-      </section>}
 
       {/* Prominent unified search bar: Name, Phone, or Serial # */}
       <div className="mt-6">

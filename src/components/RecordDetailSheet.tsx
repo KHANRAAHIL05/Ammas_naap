@@ -157,9 +157,11 @@ export function RecordDetailSheet({
             {record.acceptedOn && <p>Accepted · {displayDate(record.acceptedOn)}</p>}
             {record.deliveryOn && <p>Delivery · {displayDate(record.deliveryOn)}</p>}
             {record.deliveryOn && record.deliveryOn >= indiaDay() && record.status !== 'Delivered' && <>
-              <a className="flex min-h-12 items-center justify-center rounded-xl bg-accent px-3 text-white font-semibold"
+              <a className="flex min-h-12 items-center justify-center rounded-xl bg-accent px-3 text-accent-fg font-semibold"
                 target="_blank" rel="noopener noreferrer" href={calendarLink(record.serialNumber,record.deliveryOn)}>Add to Google Calendar</a>
-              <p className="text-sm">For phone alerts, choose a notification and save the 9 AM India time event. Update or cancel it separately in Calendar.</p>
+              <a className="flex min-h-12 items-center justify-center rounded-xl border border-line-strong px-3 font-semibold text-accent"
+                href={'/api/calendar?serial='+record.serialNumber+'&day='+record.deliveryOn}>Apple Calendar / Download .ics</a>
+              <p className="text-sm">Save the all-day event in your calendar. Choose any alerts there. If the delivery changes, edit the calendar event separately.</p>
             </>}
           </section>}
 

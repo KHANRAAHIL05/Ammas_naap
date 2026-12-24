@@ -1,3 +1,4 @@
+import calendar from './api/calendar.js';
 import 'dotenv/config';
 import express from 'express';
 import { GoogleGenAI } from '@google/genai';
@@ -20,6 +21,7 @@ const ALLOWED_MIME_TYPES = new Set([
 function createApi() {
   const app = express();
   app.use(express.json({ limit: '10mb' }));
+  app.get("/api/calendar",calendar);
   installLedger(app);
 
   app.post('/api/scan', async (req, res) => {
