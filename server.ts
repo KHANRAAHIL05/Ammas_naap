@@ -9,15 +9,15 @@ const isProd = process.env.NODE_ENV === 'production';
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+
 });
 
 const SCAN_RESPONSE_SCHEMA = {
   type: 'object',
   properties: {
     serialNumber: {
-      type: ['integer', 'null'],
-      description: 'Page or serial number written on the register page, e.g. 3463. Null if not visible.',
+      type: 'integer',
+      description: 'Page or serial number written on the register page, e.g. 3463. Omit if not visible.',
     },
     name: {
       type: 'string',
@@ -59,7 +59,7 @@ const SCAN_RESPONSE_SCHEMA = {
         apexPoint: { type: 'string', description: 'Apex / dart / tucks point in inches.' },
         blouseWaist: { type: 'string', description: 'Blouse waist / lower band in inches.' },
       },
-      required: [],
+
     },
     confidenceNote: {
       type: 'string',
@@ -88,9 +88,9 @@ async function startServer() {
 
   app.post('/api/scan', async (req, res) => {
     try {
-      if (!process.env.GEMINI_API_KEY) {
+      if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY.trim() === 'MY_GEMINI_API_KEY') {
         return res.status(503).json({
-          error: 'Camera scan needs a Gemini API key configured in Settings > Secrets.',
+          error: 'Camera scan needs a Gemini API key configured in .env.',
         });
       }
 
@@ -128,34 +128,27 @@ Common Indian tailoring shorthand on register pages:
 - Mori / Paincha = ankle (or sleeveRound if written next to sleeve)
 - Apex / Dart / Point = apexPoint
 Convert fractions like 38 1/2 to decimal "38.5", 38 1/4 to "38.25", 38 3/4 to "38.75".
-Leave fields as empty strings or omit them if they are genuinely not written on the page. NEVER invent or guess numbers that are not visible.`;
+Ignore crossed-out values. Mark overwritten digits for review in confidenceNote. Leave string fields as empty strings or omit them if they are genuinely not written on the page. NEVER invent or guess numbers that are not visible.`;
 
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        system_instruction: systemInstruction,
+      const prompt = systemInstruction + '\nReturn only JSON with keys serialNumber (integer if visible), name, phone, garmentType, notes, confidenceNote, rawText and measurements (object with string values). Use only these measurement keys: ' +
+        Object.keys(SCAN_RESPONSE_SCHEMA.properties.measurements.properties).join(', ');
+      const scan = (model: string) => ai.interactions.create({
+        model,
         input: [
-          {
-            type: 'image',
-            mime_type: normalizedMime,
-            data: base64Data,
-          },
-          {
-            type: 'text',
-            text: 'Read this tailoring register book page and extract the serial number, customer name, phone number, garment type, notes, and every visible measurement in inches as JSON. Mention any uncertain handwritten digits in confidenceNote.',
-          },
+          { type: 'text', text: prompt },
+          { type: 'image', mime_type: normalizedMime, data: base64Data },
         ],
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: SCAN_RESPONSE_SCHEMA,
-        },
-        generation_config: {
-          thinking_level: 'low',
-        },
         store: false,
       });
-
-      const rawOutput = interaction.output_text?.trim();
+      const primary = process.env.GEMINI_SCAN_MODEL?.trim() || 'gemini-3.1-flash-lite';
+      const interaction = await scan(primary).catch((err) => {
+        if (!process.env.GEMINI_SCAN_MODEL && (err.status === 404 ||
+            (err.status === 400 && /model|unsupported|not supported/i.test(err.message))) &&
+            !/key|region|location|billing|quota/i.test(err.message)) return scan('gemini-helium');
+        throw err;
+      });
+      const rawOutput = interaction.output_text?.trim()
+        .replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
       if (!rawOutput) {
         return res.status(422).json({
           error: 'Could not read any text from this photo. Try taking a brighter, closer picture.',
@@ -163,25 +156,42 @@ Leave fields as empty strings or omit them if they are genuinely not written on 
       }
 
       const parsed = JSON.parse(rawOutput);
-      return res.json({ data: parsed });
+      const m = parsed?.measurements;
+      if (!m || typeof m !== 'object' || Array.isArray(m)) throw new SyntaxError();
+      const measurements: Record<string, string> = {};
+      for (const key of Object.keys(SCAN_RESPONSE_SCHEMA.properties.measurements.properties)) {
+        if (typeof m[key] === 'string' || typeof m[key] === 'number') measurements[key] = String(m[key]);
+      }
+      const data: Record<string, unknown> = { measurements };
+      for (const key of ['name','phone','notes','garmentType','confidenceNote','rawText']) {
+        if (typeof parsed[key] === 'string' || typeof parsed[key] === 'number') data[key] = String(parsed[key]);
+      }
+      const serial = Number(parsed.serialNumber);
+      if (Number.isSafeInteger(serial) && serial > 0) data.serialNumber = serial;
+      return res.json({ data });
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Unexpected scan error';
-      console.error('Scan error:', message);
-
-      if (message.includes('API_KEY_INVALID') || message.includes('PERMISSION_DENIED') || message.includes('403')) {
-        return res.status(401).json({
-          error: 'The Gemini API key could not be verified. Please check Settings > Secrets.',
-        });
+      const message = err instanceof Error ? err.message : '';
+      const e = err as { status?: number; code?: string };
+      const status = Number(e?.status || e?.code || message.match(/\b[45]\d\d\b/)?.[0]);
+      const fail = (code: number, error: string) => {
+        console.warn('Scan error:', code, 'provider status:', status || 'unknown', error);
+        return res.status(code).json({error});
+      };
+      if (err instanceof SyntaxError) return fail(422, 'Gemini returned incomplete JSON. Try Read Again or paste text.');
+      if ([401,403].includes(status) || /API_KEY_INVALID|PERMISSION_DENIED|API key not valid/i.test(message))
+        return fail(401, 'Check GEMINI_API_KEY in .env and project permissions, then restart the server.');
+      if (status === 429 || /RESOURCE_EXHAUSTED/.test(message)) return fail(429, 'Gemini quota reached. Check project limits or paste text.');
+      if (status === 404 || /NOT_FOUND/.test(message)) return fail(404, 'Scan model unavailable. Check model access in AI Studio.');
+      if (/fetch failed|ENOTFOUND|timeout|ECONN/i.test(message)) return fail(502, 'Cannot reach Gemini. Check the server internet connection.');
+      if (/region|location|country/i.test(message)) return fail(400, 'Gemini reports a location restriction. Check availability for this project.');
+      if (/billing|free tier/i.test(message)) return fail(400, 'Check free-tier eligibility for this model in AI Studio.');
+      if (status === 400 || /INVALID_ARGUMENT/.test(message)) {
+        const field = message.match(/api.key|model|mime.type|image|base64|input|store|project|permission|version|format|token/i)?.[0];
+        const reason = message.match(/\b(?:API_KEY_[A-Z_]+|SERVICE_DISABLED|INVALID_ARGUMENT|FAILED_PRECONDITION)\b/)?.[0];
+        return fail(400, 'Gemini 400: ' + (reason || 'request rejected') + (field ? ' (' + field + ')' : '') + '. Check the project in Google AI Studio.');
       }
-      if (message.includes('RESOURCE_EXHAUSTED') || message.includes('429')) {
-        return res.status(429).json({
-          error: 'Scan quota limit reached right now. Please try again shortly or type the measurements manually.',
-        });
-      }
-
-      return res.status(500).json({
-        error: 'Unable to scan this photo right now. Please try a clearer image or enter manually.',
-      });
+      if (status >= 500) return fail(503, 'Gemini service unavailable. Try again later.');
+      return fail(502, 'Scan failed. Check the server and installed @google/genai version.');
     }
   });
 
