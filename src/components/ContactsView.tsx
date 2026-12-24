@@ -81,7 +81,21 @@ function Bill({person,back}:{person:Contact;back:()=>void}) {
       </div>
       <div className={box+' space-y-4'}>
         <h2 className="font-display text-xl font-semibold">WhatsApp preview</h2>
-        {bill?<p className="whitespace-pre-line break-words rounded-xl bg-paper p-4 leading-relaxed">{bill.message}</p>:<p className="text-ink-muted">Complete the prices to preview the bill.</p>}
+        {bill?<div className="rounded-2xl border border-line bg-paper p-4 text-ink break-words">
+          <h3 className="font-display text-xl font-semibold text-accent">{bill.heading}</h3>
+          <p className="mt-5 text-sm text-ink-muted">{bill.reference}</p>
+          {bill.customer && <p>For {bill.customer}</p>}
+          <dl className="my-4 space-y-2">
+            {bill.rows.map((row,i)=><div key={i} className="flex justify-between gap-2">
+              <dt className="min-w-0">• {row.label}</dt>
+              <dd className="font-mono tabular-nums">{row.price}</dd>
+            </div>)}
+          </dl>
+          <div className="flex flex-wrap justify-between gap-2 border-t border-dashed border-line-strong pt-3 text-lg font-bold text-accent">
+            Total <span className="font-mono">{rupees(bill.total)}</span>
+          </div>
+          <p className="mt-4 italic text-ink-muted">{bill.thanks}</p>
+        </div>:<p className="text-ink-muted">Complete the prices to preview the bill.</p>}
         {numbers.length>1 && <div className="flex flex-wrap gap-2">{numbers.map(p=><button key={p} onClick={()=>setNumber(p)} className={button+' border border-line font-mono text-accent'}>{formatPhoneDisplay(p)}</button>)}</div>}
         <label className="block font-semibold">WhatsApp number
           <input className={input+' font-mono'} value={number} type="tel" onChange={e=>setNumber(e.target.value)} placeholder="+91 …"/>

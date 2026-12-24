@@ -34,17 +34,26 @@ export function makeBill(person:Contact, fee:string, extras:Extra[], date:string
   const lines = extras.filter(x=>x.label.trim() || x.price.trim());
   if (!base || lines.some(x=>!x.label.trim() || !paise(x.price))) return null;
   const total = base + lines.reduce((sum,x)=>sum+paise(x.price),0);
+  const heading = 'Khan’s Dazzle Boutique';
+  const tidy = (value:string) => value.trim().replace(/\s+/g,' ').replace(/^./u, c=>c.toLocaleUpperCase('en-IN'));
+  const customer = tidy(person.name);
+  const rows = [
+    {label:'Stitching', price:rupees(base)},
+    ...lines.map(x=>({label:tidy(x.label),price:rupees(paise(x.price))})),
+  ];
+  const reference = date + '  ·  #' + person.serialNumber;
+  const thanks = 'Thank you for choosing us ♡';
   const message = [
-    "Khan’s Dazzle Boutique",
-    "Resham",
-    date,
-    [person.name.trim(),'#'+person.serialNumber].filter(Boolean).join(' · '),
+    '*'+heading+'*',
     '',
-    'Stitching: '+rupees(base),
-    ...lines.map(x=>x.label.trim()+': '+rupees(paise(x.price))),
+    reference,
+    ...(customer ? ['For '+customer] : []),
     '',
-    'Total: '+rupees(total),
-    'Thank you!',
+    ...rows.map(row=>'• '+row.label+'  —  '+row.price),
+    '──────────────',
+    '*Total: '+rupees(total)+'*',
+    '',
+    '_'+thanks+'_',
   ].join('\n');
-  return {total,message};
+  return {total,message,heading,customer,rows,reference,thanks};
 }
