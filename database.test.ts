@@ -122,3 +122,14 @@ test('daily digest only sends to the configured recipient after activation',asyn
   assert.equal(res.statusCode,204);
   assert.equal(requests.length,3);
 });
+
+import {summary,supported} from './push';
+import * as webpush from 'web-push';
+test('mobile summary and Android provider restriction',()=>{
+  assert.equal(summary({late:2,today:0,tomorrow:1,soon:3}),'2 overdue · 1 due tomorrow · 3 due in 2–3 days');
+  const s={endpoint:'https://fcm.googleapis.com/fcm/send/abcdefghijk:123',keys:{auth:'a'.repeat(22),p256dh:webpush.generateVAPIDKeys().publicKey}};
+  assert.ok(supported(s));
+  assert.ok(!supported({...s,endpoint:'https://example.com/fcm/send/abcdefghijk:123'}));
+  const details=webpush.generateRequestDetails(s,'test',{vapidDetails:{...webpush.generateVAPIDKeys(),subject:'https://ammas-naap.vercel.app'}});
+  assert.equal(details.method,'POST');
+});

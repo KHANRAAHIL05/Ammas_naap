@@ -109,6 +109,7 @@ export function installLedger(app: Express) {
       const user = await result.json();
       if (!user.id || !user.email_confirmed_at || !family.has(user.email?.trim().toLowerCase()))
         return res.status(403).json({error:'This email needs confirmation and family approval to open the ledger.'});
+      res.locals.account=user.email.trim().toLowerCase();
       next();
     } catch {
       return res.status(503).json({error:'Could not verify your session. Try again.'});
@@ -119,6 +120,25 @@ export function installLedger(app: Express) {
     try {
       if (!req.is('application/json')) throw new Failure(415,'JSON required.');
       const {action, record, id, updatedAt, items, expected} = req.body || {};
+      if (action === 'push') {
+        const {pushKeys,supported,send} = await import('./push.js');
+        const {operation,subscription:s}=req.body;
+        if (operation==='key') return res.json({key:(await pushKeys()).publicKey});
+        if (!supported(s)) return res.status(400).json({error:'Use Chrome on Android for alerts.'});
+        const path='naap_devices?endpoint=eq.'+encodeURIComponent(s.endpoint);
+        const account=res.locals.account;
+        if (operation==='off') {
+          await db(path,'DELETE');
+          return res.json({enabled:false});
+        }
+        const known=(await db(path+'&select=id,account'))[0];
+        if (operation==='status') return res.json({enabled:known?.account===account});
+        if (operation!=='enable') return res.sendStatus(400);
+        const subscription={endpoint:s.endpoint,keys:{auth:s.keys.auth,p256dh:s.keys.p256dh}};
+        await send(subscription,await pushKeys(),'Your phone is ready for delivery reminders.','test');
+        await db(known?path:'naap_devices',known?'PATCH':'POST',{account,endpoint:s.endpoint,subscription});
+        return res.json({enabled:true});
+      }
       if (action === 'list') {
         const records: CustomerRecord[] = [];
         let before = 2147483648;
