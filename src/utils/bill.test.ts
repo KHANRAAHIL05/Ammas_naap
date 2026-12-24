@@ -33,3 +33,10 @@ test('WhatsApp phone formatting',()=>{
   assert.equal(recipient('+1 (204) 555-0123'),'12045550123');
   assert.equal(recipient('123'),'');
 });
+test('a standalone bill needs only the fee and has no ledger reference',()=>{
+  const bill=makeBill({name:''},'450',[],'Today')!;
+  assert.equal(bill.reference,'Today');
+  assert.doesNotMatch(bill.message,/#|undefined|For /);
+  assert.equal(bill.total,45000);
+  assert.match(makeBill({name:'guest'},'450',[{label:'lace',price:'50'}],'Today')!.message,/For Guest[\s\S]*Total: ₹500.00/);
+});

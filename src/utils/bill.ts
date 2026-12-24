@@ -29,7 +29,7 @@ export function paise(value:string) {
 const money = new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
 export const rupees = (amount:number)=>money.format(amount/100);
 
-export function makeBill(person:Contact, fee:string, extras:Extra[], date:string) {
+export function makeBill(person:Contact | {name:string; serialNumber?:never}, fee:string, extras:Extra[], date:string) {
   const base = paise(fee);
   const lines = extras.filter(x=>x.label.trim() || x.price.trim());
   if (!base || lines.some(x=>!x.label.trim() || !paise(x.price))) return null;
@@ -41,7 +41,7 @@ export function makeBill(person:Contact, fee:string, extras:Extra[], date:string
     {label:'Stitching', price:rupees(base)},
     ...lines.map(x=>({label:tidy(x.label),price:rupees(paise(x.price))})),
   ];
-  const reference = date + '  ·  #' + person.serialNumber;
+  const reference = person.serialNumber ? date + '  ·  #' + person.serialNumber : date;
   const thanks = 'Thank you for choosing us ♡';
   const message = [
     '*'+heading+'*',

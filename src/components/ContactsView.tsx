@@ -10,11 +10,17 @@ const phones = (c:Contact)=>Array.from(new Set([c.phone,c.alternatePhone].filter
 
 export function ContactsView({records}:{records:Contact[]}) {
   const [query,setQuery]=useState('');
-  const [selected,setSelected]=useState<Contact|null>(null);
+  const [selected,setSelected]=useState<Contact|'guest'|null>(null);
   const results=useMemo(()=>findContacts(records,query),[records,query]);
-  if (selected) return <Bill person={selected} back={()=>setSelected(null)}/>;
+  if (selected) return <Bill person={selected==='guest'?undefined:selected} back={()=>setSelected(null)}/>;
   return <section className="mx-auto max-w-3xl px-4 py-6">
-    <h1 className="font-display text-3xl font-semibold">Contacts</h1>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h1 className="font-display text-3xl font-semibold">Contacts</h1>
+      <button className={button+' bg-accent text-accent-fg'} onClick={()=>{setSelected('guest');window.scrollTo(0,0);}}>
+        <Plus size={19}/>New bill
+      </button>
+    </div>
+    <p className="mt-2 text-sm text-ink-muted">New bill works without a customer record.</p>
     <div className="relative mt-4">
       <Search size={20} className="absolute left-4 top-4 text-ink-muted"/>
       <input type="search" aria-label="Search contacts" placeholder="Name, phone or serial #" value={query}
@@ -22,7 +28,7 @@ export function ContactsView({records}:{records:Contact[]}) {
         className="h-[54px] w-full rounded-xl border border-line-strong bg-surface pl-12 pr-3 text-base focus:outline-accent"/>
     </div>
     <p className="my-4 text-ink-muted" role="status">
-      {!records.length ? 'No contacts yet. Add a new entry to get started.'
+      {!records.length ? 'No saved contacts yet.'
         : !results.length ? 'No matches. Check the name, phone or serial number.'
         : query.trim() ? results.length + ' of ' + records.length + ' contacts'
         : results.length + (results.length === 1 ? ' contact' : ' contacts')}
@@ -41,23 +47,27 @@ export function ContactsView({records}:{records:Contact[]}) {
   </section>;
 }
 
-function Bill({person,back}:{person:Contact;back:()=>void}) {
-  const numbers=phones(person);
+function Bill({person,back}:{person?:Contact;back:()=>void}) {
+  const numbers=person?phones(person):[];
+  const [name,setName]=useState('');
   const [number,setNumber]=useState(numbers[0]||'');
   const [fee,setFee]=useState('');
   const [extras,setExtras]=useState<Extra[]>([]);
   const [copied,setCopied]=useState('');
   const date = new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
-  const bill=makeBill(person,fee,extras,date);
+  const bill=makeBill(person ?? {name},fee,extras,date);
   const to=recipient(number);
   const url=bill && to ? 'https://wa.me/'+to+'?text='+encodeURIComponent(bill.message) : '';
   const edit=(i:number, data:Partial<Extra>)=>setExtras(old=>old.map((x,j)=>j===i?{...x,...data}:x));
   return <section className="mx-auto max-w-5xl px-4 py-4">
     <button onClick={back} className="flex min-h-[46px] items-center gap-2 font-semibold text-accent"><ArrowLeft size={18}/>Contacts</button>
-    <h1 className="mb-4 font-display text-3xl font-semibold">NaapKhata</h1>
+    <h1 className="mb-4 font-display text-3xl font-semibold">{person?'NaapKhata':'New bill'}</h1>
     <div className="grid items-start gap-4 md:grid-cols-2">
       <div className={box+' space-y-5'}>
-        <h2 className="break-words text-xl font-semibold">{person.name} <span className="font-mono text-base text-accent">#{person.serialNumber}</span></h2>
+        {person ? <h2 className="break-words text-xl font-semibold">{person.name} <span className="font-mono text-base text-accent">#{person.serialNumber}</span></h2> :
+          <label className="block font-semibold">Customer name
+            <input className={input} value={name} onChange={e=>setName(e.target.value)} maxLength={120} autoComplete="off"/>
+          </label>}
         <label className="block font-semibold">Stitching fee (₹) *
           <input required inputMode="decimal" value={fee} onChange={e=>setFee(e.target.value)} className={input+' font-mono'} placeholder="0.00"/>
         </label>
