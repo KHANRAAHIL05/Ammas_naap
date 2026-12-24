@@ -1,4 +1,5 @@
-import { createHmac, randomUUID } from 'node:crypto';
+import { authUrl, publishableKey } from './src/authConfig';
+import { randomUUID } from 'node:crypto';
 import type { Express } from 'express';
 import { MEASUREMENT_FIELDS, normalizeImportedRecords, validateRecordInput } from './src/utils/ledgerMath';
 import type { CustomerRecord } from './src/types/ledger';
@@ -64,24 +65,38 @@ async function db(path: string, method = 'GET', body?: unknown): Promise<Row[]> 
 
 export function installLedger(app: Express) {
   const production = process.env.NODE_ENV === 'production';
-  const code = process.env.LEDGER_DEVICE_KEY?.trim();
   const origin = process.env.APP_URL?.replace(/\/$/, '');
-  const token = code && createHmac('sha256', code).update('silai-device-v1').digest('hex');
-  app.use('/api', (req,res,next) => {
+  const family = new Set((process.env.LEDGER_ALLOWED_EMAILS || '').split(',')
+    .map(email => email.trim().toLowerCase()).filter(Boolean));
+
+  app.use('/api', async (req,res,next) => {
     res.set('Cache-Control','no-store');
     const host = req.headers.host || '';
-    const allowed = production ? origin === 'https://' + host && code && code.length >= 32
+    const allowed = production ? origin === 'https://' + host
       : /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) && req.socket.remoteAddress === '127.0.0.1';
     if (!allowed || (req.headers.origin && req.headers.origin !== (production ? 'https://' : 'http://') + host)
       || (req.headers['sec-fetch-site'] && !['same-origin','none'].includes(String(req.headers['sec-fetch-site']))))
-      return res.status(403).json({error:'Use localhost in development or configure HTTPS and a device key.'});
-    if (req.path === '/pair' && req.method === 'POST' && production && req.body?.code === code) {
-      res.cookie('__Host-silai', token, {secure:true, httpOnly:true, sameSite:'strict', path:'/', maxAge: 90*86400000});
-      return res.json({ok:true});
+      return res.status(403).json({error:'Open the app at its configured address.'});
+
+    const reject = () => res.set('X-Ledger-Session','invalid').status(401).json({error:'Sign in again.'});
+    const bearer = req.get('Authorization');
+    if (!bearer || !/^Bearer \S+$/i.test(bearer)) return reject();
+    if (!family.size || process.env.SUPABASE_URL?.trim().replace(/\/$/,'') !== authUrl)
+      return res.status(503).json({error:'Check LEDGER_ALLOWED_EMAILS and SUPABASE_URL in the server .env, then restart.'});
+    try {
+      const result = await fetch(authUrl + '/auth/v1/user', {
+        headers:{apikey:publishableKey, Authorization:bearer},
+        signal:AbortSignal.timeout(10000),redirect:'error',cache:'no-store',
+      });
+      if (result.status === 401 || result.status === 403) return reject();
+      if (!result.ok) throw new Error();
+      const user = await result.json();
+      if (!user.id || !user.email_confirmed_at || !family.has(user.email?.trim().toLowerCase()))
+        return res.status(403).json({error:'This email needs confirmation and family approval to open the ledger.'});
+      next();
+    } catch {
+      return res.status(503).json({error:'Could not verify your session. Try again.'});
     }
-    if (production && !req.headers.cookie?.split(/;\s*/).includes('__Host-silai=' + token))
-      return res.status(401).json({error:'Authorize this device with the private device key.'});
-    next();
   });
 
   app.post('/api/ledger', async (req,res) => {

@@ -1,0 +1,33 @@
+.access{min-height:100dvh;background:#faf9f6;color:#1f1d1a;display:grid;place-items:center;padding:24px}
+.access-card{width:min(920px,100%);display:grid;grid-template-columns:42% 1fr;border-radius:24px;box-shadow:0 16px 64px #48162a12;overflow:hidden;background:white;border:1px solid #e9ded6}
+.access header{background:#762238;color:#fff7e9;padding:42px 0;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.access header:after{content:'';position:absolute;inset:12px;border:1px dashed #edcba97d;border-radius:15px;pointer-events:none}
+.maker{display:flex;align-items:center;gap:12px;font:600 29px var(--font-display);margin:0 34px}
+.register-label{margin:0 34px;text-transform:uppercase;letter-spacing:1.5px;font:500 12px var(--font-mono)}
+.access form{padding:54px clamp(24px,5vw,62px) 34px;min-width:0}
+.access h1{font:600 clamp(30px,4vw,40px)/1.2 var(--font-display);letter-spacing:-1px}
+.access p{margin:8px 0 28px;color:#645751;line-height:1.6}
+.access label{display:block;font-size:15px;font-weight:650;margin-top:18px}
+.access label span,.access .pass{display:flex;align-items:center;gap:12px;margin-top:8px;padding-left:15px;border:1px solid #bdb2ab;border-radius:12px;color:#72565a}
+.access input{min-width:0;flex:1;height:52px;font:normal 16px var(--font-sans);outline:none;color:#201d1a}
+.access label span:focus-within,.access .pass:focus-within{outline:2px solid #7b2438}
+.access button{display:flex;align-items:center;justify-content:center;min-width:48px;min-height:48px;font-size:15px;font-weight:700;color:#7b2438;cursor:pointer}
+.access .forgot{margin-left:auto;font-size:14px}
+.access .primary{margin-top:16px;border-radius:12px;gap:12px;font-size:17px;width:100%;background:#7b2438;color:white;height:54px}
+.access .primary:hover{background:#58182b}
+.access button:disabled{opacity:.65}
+.access .switch{margin:12px auto 0}
+.access [role]{padding:12px 14px;border-radius:10px;background:#f1f7ee;color:#264733;font-size:15px;margin:12px 0}
+.access [role=alert]{background:#fff1ef;color:#932b23}
+@media(max-width:740px){
+.access{padding:0;background:white;align-items:start}
+.access-card{max-width:520px;grid-template-columns:100%;border:0;box-shadow:none;border-radius:0}
+.access header{padding:32px 0}
+.access header svg,.register-label{display:none}
+.access form{padding:34px 24px 20px}
+}
+.access .google{border:1px solid #a99f9a;background:white;color:#202124;border-radius:12px;width:100%;min-height:54px;gap:12px;font-size:16px}
+.access .google:hover{background:#faf9f6}
+.divider{display:flex;align-items:center;gap:16px;margin:18px 0;color:#645751;font-size:14px}
+.divider:before,.divider:after{content:'';height:1px;background:#e9ded6;flex:1}
+@media(max-width:740px){.access header>svg{display:none}.access .maker svg{display:block}.access p{margin-bottom:20px}}

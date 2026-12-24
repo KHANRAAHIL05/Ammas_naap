@@ -1,3 +1,4 @@
+import { auth } from "../auth";
 import { useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -98,6 +99,7 @@ export function SettingsView({
 
   return (
     <section className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 pt-6 pb-10 space-y-8">
+      <button type="button" className="float-right min-h-[48px] rounded-xl border border-line bg-surface px-4 text-accent font-semibold" onClick={async()=>{const {error}=await auth.signOut({scope:"local"});if(error) onNotify("Sign out failed. Check your connection.");}}>Sign out</button>
       <div>
         <h1 className="font-display text-[30px] sm:text-[36px] font-semibold tracking-tight text-ink">
           Settings

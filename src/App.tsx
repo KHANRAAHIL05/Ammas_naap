@@ -1,3 +1,4 @@
+import { auth } from './auth';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomNav } from './components/BottomNav';
 import { SettingsView } from './components/SettingsView';
@@ -13,7 +14,7 @@ import { applyTheme, loadSavedTheme, type AppThemeId } from './utils/themes';
 
 export default function App() {
   const {
-    records, ready, busy, error, locked, refresh, pair, legacy, migrate, dismiss,
+    records, ready, busy, error, refresh, legacy, migrate, dismiss,
     addRecord,
     updateRecord,
     deleteRecord,
@@ -124,17 +125,11 @@ export default function App() {
     return legacy?.filter(r=>!serials.has(r.serialNumber)).length || 0;
   },[records,legacy]);
   const actionStyle = 'min-h-[48px] rounded-xl bg-accent text-accent-fg px-5 font-semibold';
-  if (!ready || locked) return (
+  if (!ready) return (
     <main className="mx-auto max-w-md p-6 mt-16 space-y-5 text-ink">
       <h1 className="font-display text-3xl">Amma’s Naap</h1>
       {error && <p role="alert">{error}</p>}
-      {locked ? <form className="grid gap-4" onSubmit={e=>{
-        e.preventDefault();
-        void pair(String(new FormData(e.currentTarget).get('code')).trim());
-      }}>
-        <input type="password" name="code" required aria-label="Device key" placeholder="Private device key" className="bg-surface border p-3 rounded-xl"/>
-        <button className={actionStyle} disabled={busy}>Authorize this device</button>
-      </form> : error ? <button className={actionStyle} onClick={refresh}>Try again</button> : <p>Loading records…</p>}
+      {error ? <div className="flex gap-4"><button className={actionStyle} onClick={refresh}>Try again</button><button onClick={() => auth.signOut({scope:'local'})}>Sign out</button></div> : <p>Loading records…</p>}
     </main>
   );
 

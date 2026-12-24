@@ -1,3 +1,4 @@
+import { authorizedFetch } from '../auth';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -63,7 +64,7 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
     setScanResult(null);
 
     try {
-      const response = await fetch('/api/scan', {
+      const response = await authorizedFetch('/api/scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

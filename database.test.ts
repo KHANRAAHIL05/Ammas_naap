@@ -1,3 +1,4 @@
+import {authUrl} from './src/authConfig';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
@@ -19,11 +20,11 @@ test('allow only ledger fields and round-trip all measurements',()=>{
   assert.throws(()=>toRow({...record,notes:'data:image/png;base64,abc'}));
 });
 
-test('ledger routes enforce device authorization, serial pagination and conflict handling',async t=>{
+test('ledger routes enforce family authorization, serial pagination and conflict handling',async t=>{
   const original=global.fetch;
   const env=process.env;
-  process.env={...env,NODE_ENV:'production',LEDGER_DEVICE_KEY:'a'.repeat(40),
-    SUPABASE_SECRET_KEY:'fake',SUPABASE_URL:'https://example.supabase.co'};
+  process.env={...env,NODE_ENV:'production',LEDGER_ALLOWED_EMAILS:'family@example.com',
+    SUPABASE_SECRET_KEY:'fake',SUPABASE_URL:authUrl};
   const app=express();
   app.use(express.json());
   const server=app.listen(0,'127.0.0.1');
@@ -33,16 +34,27 @@ test('ledger routes enforce device authorization, serial pagination and conflict
   const url='http://127.0.0.1:'+address.port;
   process.env.APP_URL=url.replace('http:', 'https:');
   installLedger(app);
-  let cookie='';
+  let authorization='';
   const send=(data:object,path='ledger')=>original(url+'/api/'+path,{method:'POST',
-    headers:{'Content-Type':'application/json',cookie},body:JSON.stringify(data)});
+    headers:{'Content-Type':'application/json',authorization},body:JSON.stringify(data)});
   assert.equal((await send({action:'list'})).status,401);
-  assert.equal((await send({code:'wrong'},'pair')).status,401);
-  const pair=await send({code:process.env.LEDGER_DEVICE_KEY},'pair');
-  cookie=pair.headers.get('set-cookie')!.split(';')[0];
+  assert.equal((await send({},'scan')).status,401);
+  authorization='Bearer invalid';
+  global.fetch=async()=>Response.json({},{status:401});
+  assert.equal((await send({action:'list'})).status,401);
+  global.fetch=async()=>Response.json({id:'1',email:'guest@example.com',email_confirmed_at:'now'});
+  assert.equal((await send({},'scan')).status,403);
+  assert.equal((await send({action:'list'})).status,403);
+  global.fetch=async()=>Response.json({id:'1',email:'family@example.com'});
+  assert.equal((await send({action:'list'})).status,403);
+  authorization='Bearer valid';
   const row=toRow(record,true);
   global.fetch=async(input,opts)=>{
     const target=new URL(String(input));
+    if(target.pathname==='/auth/v1/user'){
+      assert.equal(new Headers(opts?.headers).get('authorization'),'Bearer valid');
+      return Response.json({id:'1',email:'family@example.com',email_confirmed_at:'now'});
+    }
     assert.equal(new Headers(opts?.headers).get('apikey'),'fake');
     if (target.pathname.endsWith('silai_restore_v1')) return new Response(null,{status:204});
     if (opts?.method==='PATCH' && target.searchParams.get('updated_at')!=='eq.2026-01-02') return Response.json([]);

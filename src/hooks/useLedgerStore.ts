@@ -1,15 +1,14 @@
+import { authorizedFetch } from '../auth';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CustomerRecord } from '../types/ledger';
 import { STORAGE_KEY, normalizeImportedRecords } from '../utils/ledgerMath';
 
 type Entry = Omit<CustomerRecord,'id'|'createdAt'|'updatedAt'>;
-class Locked extends Error {}
 async function request<T>(action:string, data:object = {}): Promise<T> {
-  const response = await fetch(action === 'pair' ? '/api/pair' : '/api/ledger', {
+  const response = await authorizedFetch('/api/ledger', {
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),
   });
   const result = await response.json().catch(()=>null);
-  if (response.status === 401) throw new Locked(result?.error);
   if (!response.ok || !result) throw new Error(result?.error || 'Check the connection and refresh before retrying.');
   return result;
 }
@@ -17,7 +16,6 @@ async function request<T>(action:string, data:object = {}): Promise<T> {
 export function useLedgerStore() {
   const [records,setRecords] = useState<CustomerRecord[]>([]);
   const [ready,setReady] = useState(false);
-  const [locked,setLocked] = useState(false);
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
   const running = useRef(false);
@@ -38,7 +36,6 @@ export function useLedgerStore() {
     setError('');
     try { await work(); return true; }
     catch (e) {
-      if (e instanceof Locked) setLocked(true);
       setError(e instanceof Error ? e.message : 'Connection failed.');
       return false;
     } finally { running.current=false; setBusy(false); }
@@ -48,7 +45,6 @@ export function useLedgerStore() {
     if (!Array.isArray(list)) throw new Error('Invalid server response.');
     setRecords(list);
     setReady(true);
-    setLocked(false);
   },[]);
   const refresh = useCallback(()=>run(load),[run,load]);
   useEffect(()=>{ void refresh(); },[refresh]);
@@ -63,9 +59,8 @@ export function useLedgerStore() {
     await load();
   };
   return {
-    records,ready,busy,error,locked,refresh,legacy,
+    records,ready,busy,error,refresh,legacy,
     dismiss:()=>setError(''),
-    pair:(code:string)=>run(async()=>{await request('pair',{code});await load();}),
     addRecord:(input:Entry)=>save(input),
     updateRecord:(id:string,input:Entry)=>save(input,id),
     deleteRecord:(id:string)=>run(async()=>{
