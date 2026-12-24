@@ -23,6 +23,7 @@ interface EntryFormViewProps {
   initialSerial: number;
   prefillFromScan: ScanExtractedData | null;
   onSave: (data: Omit<CustomerRecord, 'id' | 'createdAt' | 'updatedAt'>, editingId?: string) => void;
+  onReload: (record:CustomerRecord)=>void;
   onCancel: () => void;
   onOpenScan: () => void;
 }
@@ -33,6 +34,7 @@ export function EntryFormView({
   initialSerial,
   prefillFromScan,
   onSave,
+  onReload,
   onCancel,
   onOpenScan,
 }: EntryFormViewProps) {
@@ -76,7 +78,10 @@ export function EntryFormView({
   const [time,setTime] = useState(editingRecord?.deliveryTime ?? '');
   const order = {deliveryTime:time || undefined, garmentCount:count ? Number(count) : undefined, acceptedOn:accepted || undefined, deliveryOn:delivery || undefined};
   const issue = orderError(order);
-  const canSave = !issue && hasDetails({...order,name,phone,alternatePhone,notes,measurements});
+  const latest = editingRecord && existingRecords.find(r=>r.id===editingRecord.id);
+  const missing = Boolean(editingRecord && !latest);
+  const changed = Boolean(latest && latest.updatedAt!==editingRecord?.updatedAt);
+  const canSave = !changed && !issue && hasDetails({...order,name,phone,alternatePhone,notes,measurements});
 
   const handleMeasureChange = (key: keyof Measurements, value: string) => {
     setMeasurements((prev) => ({ ...prev, [key]: value }));
@@ -116,7 +121,7 @@ export function EntryFormView({
         measurements: cleanedMeasurements,
         notes: notes.trim() || undefined,
       },
-      editingRecord?.id,
+      missing ? undefined : editingRecord?.id,
     );
   };
 
@@ -382,6 +387,13 @@ export function EntryFormView({
           />
         </div>
 
+        {missing && <p role="alert" className="rounded-xl bg-surface p-4 text-ink">
+          This entry is no longer in the database. Save it as a new entry only if you want to put it back.
+        </p>}
+        {changed && latest && <div role="alert" className="rounded-xl bg-surface p-4 text-ink">
+          <p>This entry was updated elsewhere. Copy any edits you need before loading the latest version.</p>
+          <button type="button" className="min-h-12 font-semibold text-accent" onClick={()=>onReload(latest)}>Discard my edits and load latest</button>
+        </div>}
         {/* Submit & Cancel row */}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button
@@ -396,7 +408,7 @@ export function EntryFormView({
             className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-accent px-8 text-[15px] font-semibold text-accent-fg shadow-sm transition-colors hover:bg-accent-dark active:scale-[0.99] cursor-pointer"
           >
             <Check className="h-5 w-5" aria-hidden="true" />
-            <span>{isEditing ? 'Save Changes' : 'Save Entry'}</span>
+            <span>{missing ? 'Save as new entry' : isEditing ? 'Save Changes' : 'Save Entry'}</span>
           </button>
         </div>
       </form>

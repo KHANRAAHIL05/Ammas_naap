@@ -4,11 +4,13 @@ import type { CustomerRecord } from '../types/ledger';
 import { STORAGE_KEY, normalizeImportedRecords } from '../utils/ledgerMath';
 
 type Entry = Omit<CustomerRecord,'id'|'createdAt'|'updatedAt'>;
+class Conflict extends Error {}
 async function request<T>(action:string, data:object = {}): Promise<T> {
   const response = await authorizedFetch('/api/ledger', {
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),
   });
   const result = await response.json().catch(()=>null);
+  if(response.status===409) throw new Conflict(result?.error || 'Record conflict.');
   if (!response.ok || !result) throw new Error(result?.error || 'Records service unavailable (HTTP ' + response.status + '). Try refreshing the app.');
   return result;
 }
@@ -29,6 +31,12 @@ export function useLedgerStore() {
       return normalized.length === actual.length ? normalized : null;
     } catch { return null; }
   });
+  const load = useCallback(async () => {
+    const list = await request<CustomerRecord[]>('list');
+    if (!Array.isArray(list)) throw new Error('Invalid server response.');
+    setRecords(list);
+    setReady(true);
+  },[]);
   const run = useCallback(async (work:()=>Promise<void>) => {
     if (running.current) return false;
     running.current = true;
@@ -36,16 +44,14 @@ export function useLedgerStore() {
     setError('');
     try { await work(); return true; }
     catch (e) {
+      if (e instanceof Conflict) {
+        try { await load(); }
+        catch { setError('Could not reload the latest records. Check your connection and retry.'); return false; }
+      }
       setError(e instanceof Error ? e.message : 'Connection failed.');
       return false;
     } finally { running.current=false; setBusy(false); }
-  },[]);
-  const load = useCallback(async () => {
-    const list = await request<CustomerRecord[]>('list');
-    if (!Array.isArray(list)) throw new Error('Invalid server response.');
-    setRecords(list);
-    setReady(true);
-  },[]);
+  },[load]);
   const refresh = useCallback(()=>run(load),[run,load]);
   useEffect(()=>{ void refresh(); },[refresh]);
   const save = (record:Entry,id?:string) => run(async()=>{

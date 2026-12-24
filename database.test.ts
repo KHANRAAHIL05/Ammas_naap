@@ -57,6 +57,7 @@ test('ledger routes enforce family authorization, serial pagination and conflict
     }
     assert.equal(new Headers(opts?.headers).get('apikey'),'fake');
     if (target.pathname.endsWith('silai_restore_v1')) return new Response(null,{status:204});
+    if (target.searchParams.get('id')==='eq.missing') return Response.json([]);
     if (opts?.method==='PATCH' && target.searchParams.get('updated_at')!=='eq.2026-01-02') return Response.json([]);
     return Response.json(target.searchParams.has('serial_number')?[]:[row]);
   };
@@ -65,6 +66,10 @@ test('ledger routes enforce family authorization, serial pagination and conflict
     assert.deepEqual(await (await send({action,record,id:record.id,updatedAt:record.updatedAt})).json(),record);
   }
   assert.equal((await send({action:'edit',record,id:record.id,updatedAt:'old'})).status,409);
+  const missing=await send({action:'edit',record,id:'missing',updatedAt:record.updatedAt});
+  assert.equal(missing.status,409);
+  assert.match((await missing.json()).error,/no longer exists/);
+  assert.equal((await send({action:'delete',id:'missing',updatedAt:record.updatedAt})).status,200);
   assert.equal((await send({action:'restore',items:[record],expected:{}})).status,200);
 });
 

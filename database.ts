@@ -147,7 +147,14 @@ export function installLedger(app: Express) {
         const path = 'customer_records?' + new URLSearchParams({id:'eq.'+id,updated_at:'eq.'+updatedAt});
         rows = action === 'edit' ? await db(path,'PATCH',toRow(record)) : await db(path,'DELETE');
       } else throw new Failure(400,'Invalid operation.');
-      if (rows.length !== 1) throw new Failure(409,'This record changed. Refresh and try again.');
+      if (!rows.length && action!=='add') {
+        const current=await db('customer_records?'+new URLSearchParams({id:'eq.'+id,select:'id',limit:'1'}));
+        if (!current.length && action==='delete') return res.json({ok:true});
+        return res.status(409).json({error:current.length
+          ? 'A newer version exists. Review the latest entry before trying again.'
+          : 'Entry no longer exists. Your changes were not saved.'});
+      }
+      if (rows.length !== 1) throw new Failure(502,'Could not confirm the save. Refresh records before retrying.');
       return res.json(fromRow(rows[0]));
     } catch (e) {
       if (e instanceof Failure) return res.status(e.status).json({error:e.message});

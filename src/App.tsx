@@ -167,11 +167,12 @@ export default function App() {
 
         {activeTab === 'new' && (
           <EntryFormView
-            key={editingRecord?.id ?? `new-${suggestedSerial ?? nextSerial}-${scanPrefill ? 'scan' : 'manual'}`}
+            key={editingRecord ? editingRecord.id+editingRecord.updatedAt : `new-${suggestedSerial ?? nextSerial}-${scanPrefill ? 'scan' : 'manual'}`}
             existingRecords={records}
             editingRecord={editingRecord}
             initialSerial={suggestedSerial ?? nextSerial}
             prefillFromScan={scanPrefill}
+            onReload={latest=>{dismiss(); setEditingRecord(latest); window.scrollTo(0,0);}}
             onSave={handleSaveEntry}
             onCancel={() => handleNavigate(editingRecord ? returnTab.current : 'records')}
             onOpenScan={() => handleNavigate('scan')}
