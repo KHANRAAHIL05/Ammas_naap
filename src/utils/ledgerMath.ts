@@ -245,7 +245,7 @@ export function recordsToCsv(records: CustomerRecord[]): string {
     'Status',
     ...MEASUREMENT_FIELDS.map(fullLabel),
     'Notes',
-    'Garments', 'Accepted', 'Delivery', 'Updated At',
+    'Garments', 'Accepted', 'Delivery', 'Delivery time (IST)', 'Updated At',
   ];
 
   const rows = [...records]
@@ -260,7 +260,7 @@ export function recordsToCsv(records: CustomerRecord[]): string {
         r.status,
         ...MEASUREMENT_FIELDS.map((f) => r.measurements[f.key] ?? ''),
         r.notes ?? '',
-        r.garmentCount ?? '', r.acceptedOn ?? '', r.deliveryOn ?? '', r.updatedAt,
+        r.garmentCount ?? '', r.acceptedOn ?? '', r.deliveryOn ?? '', r.deliveryTime ?? '', r.updatedAt,
       ]
         .map(csvEscape)
         .join(',');
@@ -314,6 +314,7 @@ export function normalizeImportedRecords(rawData: unknown): CustomerRecord[] {
       ...(rec.garmentCount != null && {garmentCount:rec.garmentCount}),
       ...(rec.acceptedOn && {acceptedOn:rec.acceptedOn}),
       ...(rec.deliveryOn && {deliveryOn:rec.deliveryOn}),
+      ...(rec.deliveryTime && {deliveryTime:rec.deliveryTime}),
       notes: typeof rec.notes === 'string' ? rec.notes.trim() : undefined,
       createdAt: typeof rec.createdAt === 'string' ? rec.createdAt : now,
       updatedAt: typeof rec.updatedAt === 'string' ? rec.updatedAt : now,

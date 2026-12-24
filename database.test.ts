@@ -15,7 +15,7 @@ const record:CustomerRecord = {
 
 test('allow only ledger fields and round-trip all measurements',()=>{
   const row=toRow({...record,...{imageBase64:'discard',rawText:'discard'}},true);
-  assert.equal(Object.keys(row).length,51);
+  assert.equal(Object.keys(row).length,52);
   assert.deepEqual(fromRow(row),record);
   assert.throws(()=>toRow({...record,notes:'data:image/png;base64,abc'}));
 });
@@ -112,4 +112,28 @@ test('Orders separates late, pending, undated and delivered across New Year',()=
   assert.equal(dueLabel(late,today),'1 day overdue');
   assert.equal(dueLabel(record,today),'No due date');
   assert.deepEqual([done,record,next,due,late].sort(byDeadline),[late,due,next,record,done]);
+});
+
+import {canExtend} from './src/utils/orders';
+import {indiaTime} from './src/utils/delivery';
+test('delivery time survives database, validation and both calendar formats',()=>{
+  const order={...record,deliveryOn:'2027-01-01',deliveryTime:'00:15'};
+  assert.deepEqual(fromRow(toRow(order,true)),order);
+  assert.equal(indiaTime(new Date('2026-12-31T18:45:00Z')),'00:15');
+  assert.match(calendarFile(1,order.deliveryOn,order.deliveryTime),/DTSTART:20261231T184500Z/);
+  assert.match(decodeURIComponent(calendarLink(1,order.deliveryOn,order.deliveryTime)),/20261231T184500Z\/20261231T191500Z/);
+  assert.throws(()=>toRow({...order,deliveryOn:undefined}));
+  assert.throws(()=>toRow({...order,deliveryTime:'24:00'}));
+});
+test('verify or extend orders in India time',()=>{
+  const day='2027-01-05';
+  const order={...record,deliveryOn:day,deliveryTime:'14:00'};
+  assert.equal(dueLabel(order,day,'14:00'),'Due now');
+  assert.equal(orderState(order,day,'14:01'),'Overdue');
+  assert.equal(orderState({...order,status:'Delivered'},day,'14:01'),'Delivered');
+  assert.equal(orderState({...order,deliveryTime:undefined},day,'23:59'),'Pending');
+  assert.ok(!canExtend(order,day,'13:00',day,'12:00'));
+  assert.ok(!canExtend(order,day,'15:00',day,'15:01'));
+  assert.ok(canExtend(order,day,'16:00',day,'15:01'));
+  assert.ok(canExtend(order,'2027-01-06','',day,'15:01'));
 });

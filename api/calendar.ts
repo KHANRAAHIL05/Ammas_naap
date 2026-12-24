@@ -7,7 +7,7 @@ export default function calendar(req:IncomingMessage,res:ServerResponse) {
   try {
     const params=new URL(req.url || '/', 'https://localhost').searchParams;
     const serial=Number(params.get('serial'));
-    const file=calendarFile(serial,params.get('day') || '');
+    const file=calendarFile(serial,params.get('day') || '',params.get('time') || undefined);
     res.setHeader('Content-Type','text/calendar; charset=utf-8');
     res.setHeader('Content-Disposition','inline; filename="delivery-'+serial+'.ics"');
     res.end(file);

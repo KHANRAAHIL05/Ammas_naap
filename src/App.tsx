@@ -185,7 +185,12 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'orders' && <OrdersView records={records} open={setSelectedRecord} refresh={refresh} />}
+        {activeTab === 'orders' && <OrdersView records={records} open={setSelectedRecord} refresh={refresh}
+          save={async order=>{
+            const ok=await updateRecord(order.id,order);
+            if(ok) showToast('#'+order.serialNumber+(order.status==='Delivered'?' marked delivered':' rescheduled'));
+            return ok;
+          }} />}
         {activeTab === 'contacts' && <ContactsView records={records} />}
         {activeTab === 'settings' && (
           <SettingsView

@@ -1,4 +1,4 @@
-import { calendarLink, displayDate, indiaDay } from '../utils/delivery';
+import { calendarLink, displayTime, displayDate, indiaDay } from '../utils/delivery';
 import { GROUPS } from '../utils/ledgerMath';
 import { useEffect, useRef, useState } from 'react';
 import { MessageCircle, Pencil, Phone, Trash2, X } from 'lucide-react';
@@ -155,13 +155,13 @@ export function RecordDetailSheet({
             <h3 className="font-display text-lg font-semibold">Order details</h3>
             {record.garmentCount && <p>Total garments · {record.garmentCount}</p>}
             {record.acceptedOn && <p>Accepted · {displayDate(record.acceptedOn)}</p>}
-            {record.deliveryOn && <p>Delivery · {displayDate(record.deliveryOn)}</p>}
+            {record.deliveryOn && <p>Delivery · {displayDate(record.deliveryOn)+displayTime(record.deliveryTime)}</p>}
             {record.deliveryOn && record.deliveryOn >= indiaDay() && record.status !== 'Delivered' && <>
               <a className="flex min-h-12 items-center justify-center rounded-xl bg-accent px-3 text-accent-fg font-semibold"
-                target="_blank" rel="noopener noreferrer" href={calendarLink(record.serialNumber,record.deliveryOn)}>Add to Google Calendar</a>
+                target="_blank" rel="noopener noreferrer" href={calendarLink(record.serialNumber,record.deliveryOn,record.deliveryTime)}>Add to Google Calendar</a>
               <a className="flex min-h-12 items-center justify-center rounded-xl border border-line-strong px-3 font-semibold text-accent"
-                href={'/api/calendar?serial='+record.serialNumber+'&day='+record.deliveryOn}>Apple Calendar / Download .ics</a>
-              <p className="text-sm">Save the all-day event in your calendar. Choose any alerts there. If the delivery changes, edit the calendar event separately.</p>
+                href={'/api/calendar?serial='+record.serialNumber+'&day='+record.deliveryOn+(record.deliveryTime?'&time='+record.deliveryTime:'')}>Apple Calendar / Download .ics</a>
+              <p className="text-sm">Save the event in your calendar. Choose any alerts there. If the delivery changes, edit the calendar event separately.</p>
             </>}
           </section>}
 

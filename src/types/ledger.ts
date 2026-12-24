@@ -70,6 +70,7 @@ export interface CustomerRecord {
   garmentCount?: number;
   acceptedOn?: string;
   deliveryOn?: string;
+  deliveryTime?: string;
   notes?: string;
   alternatePhone?: string;
   createdAt: string;

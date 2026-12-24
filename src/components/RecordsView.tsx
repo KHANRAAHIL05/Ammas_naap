@@ -1,4 +1,4 @@
-import { displayDate } from '../utils/delivery';
+import { displayTime, displayDate } from '../utils/delivery';
 import { useMemo, useState } from 'react';
 import { Camera, ChevronRight, Palette, Plus, Search, X } from 'lucide-react';
 import type { CustomerRecord, OrderStatus } from '../types/ledger';
@@ -248,7 +248,7 @@ export function RecordsView({
                       </h2>
                       {(record.garmentCount || record.deliveryOn) && <p className="mt-1 text-sm font-semibold">
                         {[record.garmentCount && record.garmentCount + (record.garmentCount===1?' garment':' garments'),
-                          record.deliveryOn && 'Delivery ' + displayDate(record.deliveryOn)].filter(Boolean).join(' · ')}
+                          record.deliveryOn && 'Delivery ' + displayDate(record.deliveryOn)+displayTime(record.deliveryTime)].filter(Boolean).join(' · ')}
                       </p>}
                       <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
                         {record.phone && <span className="font-mono tabular-nums">{formatPhoneDisplay(record.phone)}{record.garmentType && ' · '}</span>}

@@ -24,6 +24,7 @@ export function toRow(input: CustomerRecord, importing = false): Row {
     serial_number: r.serialNumber, name: r.name || null, phone: r.phone || null,
     alternate_phone: r.alternatePhone || null, garment_type: r.garmentType || null,
     garment_count:r.garmentCount ?? null, accepted_on:r.acceptedOn ?? null, delivery_on:r.deliveryOn ?? null,
+    delivery_time:r.deliveryTime ?? null,
     status: r.status, notes: r.notes || null,
   };
   for (const {key} of MEASUREMENT_FIELDS) {
@@ -52,6 +53,7 @@ export function fromRow(row: Row): CustomerRecord {
     ...(row.garment_count && {garmentCount:Number(row.garment_count)}),
     ...(row.accepted_on && {acceptedOn:String(row.accepted_on)}),
     ...(row.delivery_on && {deliveryOn:String(row.delivery_on)}),
+    ...(row.delivery_time && {deliveryTime:String(row.delivery_time)}),
     measurements, notes: String(row.notes || ''), createdAt: String(row.created_at), updatedAt: String(row.updated_at),
   };
 }
