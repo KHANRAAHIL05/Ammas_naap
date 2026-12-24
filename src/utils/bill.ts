@@ -34,7 +34,7 @@ export function makeBill(person:Contact | {name:string; serialNumber?:never}, fe
   const lines = extras.filter(x=>x.label.trim() || x.price.trim());
   if (!base || lines.some(x=>!x.label.trim() || !paise(x.price))) return null;
   const total = base + lines.reduce((sum,x)=>sum+paise(x.price),0);
-  const heading = 'Khan’s Dazzle Boutique';
+  const heading = 'KHAN’S DAZZLE BOUTIQUE';
   const tidy = (value:string) => value.trim().replace(/\s+/g,' ').replace(/^./u, c=>c.toLocaleUpperCase('en-IN'));
   const customer = tidy(person.name);
   const rows = [
