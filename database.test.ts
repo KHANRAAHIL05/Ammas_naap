@@ -15,7 +15,7 @@ const record:CustomerRecord = {
 
 test('allow only ledger fields and round-trip all measurements',()=>{
   const row=toRow({...record,...{imageBase64:'discard',rawText:'discard'}},true);
-  assert.equal(Object.keys(row).length,30);
+  assert.equal(Object.keys(row).length,48);
   assert.deepEqual(fromRow(row),record);
   assert.throws(()=>toRow({...record,notes:'data:image/png;base64,abc'}));
 });
@@ -66,4 +66,14 @@ test('ledger routes enforce family authorization, serial pagination and conflict
   }
   assert.equal((await send({action:'edit',record,id:record.id,updatedAt:'old'})).status,409);
   assert.equal((await send({action:'restore',items:[record],expected:{}})).status,200);
+});
+
+test('empty entries rejected and absent measurements stay null',()=>{
+  const empty={...record,measurements:{},phone:'',alternatePhone:'',name:' ',notes:''};
+  assert.throws(()=>toRow(empty));
+  const row=toRow({...empty,measurements:{salwarBelt:'34',plazoBelt:'33',zipper:'Side',chest:'  '}},true);
+  assert.equal(row.name,null);
+  assert.equal(row.phone,null);
+  assert.equal(row.chest,null);
+  assert.deepEqual(fromRow(row).measurements,{salwarBelt:'34',plazoBelt:'33',zipper:'Side'});
 });

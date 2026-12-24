@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Camera, Check, ChevronDown, ChevronUp, Info } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, Camera, Check, Info } from 'lucide-react';
 import type {
   CustomerRecord,
   GarmentType,
@@ -8,7 +8,7 @@ import type {
   ScanExtractedData,
 } from '../types/ledger';
 import {
-  GARMENT_TYPES,
+  GROUPS, hasDetails, GARMENT_TYPES,
   matchGarmentType,
   MEASUREMENT_FIELDS,
   ORDER_STATUSES,
@@ -46,7 +46,7 @@ export function EntryFormView({
   const [garmentType, setGarmentType] = useState<GarmentType>(() => {
     if (editingRecord) return editingRecord.garmentType;
     if (prefillFromScan?.garmentType) return matchGarmentType(prefillFromScan.garmentType);
-    return 'Suit / Salwar Kameez';
+    return '';
   });
   const [status, setStatus] = useState<OrderStatus>(() => editingRecord?.status ?? 'Saved');
   const [notes, setNotes] = useState<string>(() => editingRecord?.notes ?? prefillFromScan?.notes ?? '');
@@ -65,24 +65,11 @@ export function EntryFormView({
     return {};
   });
 
-  const [showBlouse, setShowBlouse] = useState<boolean>(() => {
-    const gt = editingRecord?.garmentType ?? matchGarmentType(prefillFromScan?.garmentType);
-    if (gt === 'Blouse' || gt === 'Lehenga / Choli') return true;
-    const m = editingRecord?.measurements ?? prefillFromScan?.measurements ?? {};
-    return Boolean(m.blouseLength || m.apexPoint || m.blouseWaist);
-  });
 
   const [errors, setErrors] = useState<{ serialNumber?: string; name?: string; phone?: string }>({});
 
-  useEffect(() => {
-    if (garmentType === 'Blouse' || garmentType === 'Lehenga / Choli') {
-      setShowBlouse(true);
-    }
-  }, [garmentType]);
-
-  const upperFields = useMemo(() => MEASUREMENT_FIELDS.filter((f) => f.group === 'upper'), []);
-  const lowerFields = useMemo(() => MEASUREMENT_FIELDS.filter((f) => f.group === 'lower'), []);
-  const blouseFields = useMemo(() => MEASUREMENT_FIELDS.filter((f) => f.group === 'blouse'), []);
+  const serial = serialInput.trim() || String(editingRecord?.serialNumber ?? initialSerial);
+  const canSave = hasDetails({name,phone,alternatePhone,notes,measurements});
 
   const handleMeasureChange = (key: keyof Measurements, value: string) => {
     setMeasurements((prev) => ({ ...prev, [key]: value }));
@@ -90,8 +77,9 @@ export function EntryFormView({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canSave) return;
     const validation = validateRecordInput(
-      { serialNumber: serialInput, name, phone },
+      { serialNumber: serial, name, phone },
       existingRecords,
       editingRecord?.id,
     );
@@ -111,7 +99,7 @@ export function EntryFormView({
 
     onSave(
       {
-        serialNumber: Number(serialInput),
+        serialNumber: Number(serial),
         name: name.trim(),
         phone: phone.trim(),
         alternatePhone: alternatePhone.trim() || undefined,
@@ -155,7 +143,7 @@ export function EntryFormView({
         {isEditing ? `Edit Entry #${editingRecord?.serialNumber}` : 'New Measurement Entry'}
       </h1>
       <p className="mt-1 text-sm text-ink-muted">
-        Fill in the register serial number, customer contact, and sizes in inches.
+        Enter sizes in inches.
       </p>
 
       {/* Banner when pre-filled from Camera Scan */}
@@ -187,7 +175,7 @@ export function EntryFormView({
             {/* Serial Number */}
             <div>
               <label htmlFor="entry-serial" className="block text-sm font-medium text-ink">
-                Serial Number <span className="text-accent">*</span>
+                Serial Number
               </label>
               <input
                 id="entry-serial"
@@ -200,7 +188,7 @@ export function EntryFormView({
                   setSerialInput(e.target.value);
                   if (errors.serialNumber) setErrors((prev) => ({ ...prev, serialNumber: undefined }));
                 }}
-                placeholder="3463"
+                placeholder={String(editingRecord?.serialNumber ?? initialSerial)}
                 className={`mt-1.5 w-full min-h-[50px] rounded-xl border bg-surface px-4 font-mono text-[18px] font-semibold text-ink tabular-nums focus:outline-none focus:ring-2 ${
                   errors.serialNumber
                     ? 'border-danger focus:ring-danger/20'
@@ -236,7 +224,7 @@ export function EntryFormView({
             {/* Customer Name */}
             <div>
               <label htmlFor="entry-name" className="block text-sm font-medium text-ink">
-                Customer Name <span className="text-accent">*</span>
+                Customer Name
               </label>
               <input
                 id="entry-name"
@@ -260,7 +248,7 @@ export function EntryFormView({
             {/* Phone Number */}
             <div>
               <label htmlFor="entry-phone" className="block text-sm font-medium text-ink">
-                Contact Number <span className="text-accent">*</span>
+                Contact Number
               </label>
               <input
                 id="entry-phone"
@@ -295,6 +283,7 @@ export function EntryFormView({
                 onChange={(e) => setGarmentType(e.target.value as GarmentType)}
                 className="mt-1.5 w-full min-h-[50px] rounded-xl border border-line-strong bg-surface px-4 text-[16px] text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
               >
+                <option value="">Select garment</option>
                 {GARMENT_TYPES.map((type) => (
                   <option key={type} value={type}>
                     {type}
@@ -306,7 +295,7 @@ export function EntryFormView({
             {/* Alternate Phone */}
             <div>
               <label htmlFor="entry-alt-phone" className="block text-sm font-medium text-ink">
-                Alternate Number <span className="text-ink-soft font-normal">(optional)</span>
+                Alternate Number
               </label>
               <input
                 id="entry-alt-phone"
@@ -322,120 +311,32 @@ export function EntryFormView({
           </div>
         </div>
 
-        {/* Card 2: Upper Body / Kurti / Kameez */}
-        <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-          <div className="flex items-baseline justify-between gap-2 pb-4 border-b border-line">
-            <h2 className="font-display text-lg font-semibold text-ink">
-              Top / Kurti / Kameez
-            </h2>
-            <span className="text-xs text-ink-soft">All sizes in inches</span>
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4">
-            {upperFields.map((field) => (
-              <div key={field.key}>
-                <label
-                  htmlFor={`m-${field.key}`}
-                  className="block text-xs font-medium text-ink-muted truncate"
-                >
-                  {field.label}
-                </label>
-                <input
-                  id={`m-${field.key}`}
-                  type="text"
-                  inputMode="decimal"
-                  value={measurements[field.key] ?? ''}
-                  onChange={(e) => handleMeasureChange(field.key, e.target.value)}
-                  placeholder={field.placeholder}
-                  className="mt-1 w-full min-h-[48px] rounded-xl border border-line-strong bg-paper px-3.5 font-mono text-[16px] font-medium text-ink placeholder:text-ink-placeholder tabular-nums focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/20"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Card 3: Bottom / Salwar / Pant */}
-        <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-          <div className="flex items-baseline justify-between gap-2 pb-4 border-b border-line">
-            <h2 className="font-display text-lg font-semibold text-ink">
-              Bottom / Salwar / Pant
-            </h2>
-            <span className="text-xs text-ink-soft">Leave blank if not needed</span>
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-5">
-            {lowerFields.map((field) => (
-              <div key={field.key}>
-                <label
-                  htmlFor={`m-${field.key}`}
-                  className="block text-xs font-medium text-ink-muted truncate"
-                >
-                  {field.label}
-                </label>
-                <input
-                  id={`m-${field.key}`}
-                  type="text"
-                  inputMode="decimal"
-                  value={measurements[field.key] ?? ''}
-                  onChange={(e) => handleMeasureChange(field.key, e.target.value)}
-                  placeholder={field.placeholder}
-                  className="mt-1 w-full min-h-[48px] rounded-xl border border-line-strong bg-paper px-3.5 font-mono text-[16px] font-medium text-ink placeholder:text-ink-placeholder tabular-nums focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/20"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Card 4: Blouse / Choli (expandable) */}
-        <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-          <button
-            type="button"
-            onClick={() => setShowBlouse((prev) => !prev)}
-            aria-expanded={showBlouse}
-            className="flex w-full min-h-[44px] items-center justify-between text-left cursor-pointer"
-          >
-            <div>
-              <h2 className="font-display text-lg font-semibold text-ink">
-                Blouse / Choli Sizes
-              </h2>
-              <p className="text-xs text-ink-soft">Blouse length, dart point &amp; blouse waist</p>
-            </div>
-            {showBlouse ? (
-              <ChevronUp className="h-5 w-5 text-ink-muted" aria-hidden="true" />
-            ) : (
-              <ChevronDown className="h-5 w-5 text-ink-muted" aria-hidden="true" />
-            )}
-          </button>
-
-          {showBlouse && (
-            <div className="mt-4 grid grid-cols-2 gap-3.5 border-t border-line pt-4 sm:grid-cols-3">
-              {blouseFields.map((field) => (
-                <div key={field.key}>
-                  <label
-                    htmlFor={`m-${field.key}`}
-                    className="block text-xs font-medium text-ink-muted"
-                  >
-                    {field.label}
+        {GROUPS.map(group => {
+          const fields = MEASUREMENT_FIELDS.filter(field => field.group === group &&
+            (group !== 'Earlier measurements' || editingRecord?.measurements[field.key] || prefillFromScan?.measurements?.[field.key]));
+          if (!fields.length) return null;
+          return (
+            <section key={group} aria-label={group} className="rounded-2xl border border-line bg-surface p-4 sm:p-6">
+              <h2 className="font-display text-2xl font-semibold text-accent border-b border-line pb-3">{group}</h2>
+              <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3">
+                {fields.map(({key,label}) => (
+                  <label key={key} className="flex min-w-0 flex-col justify-end gap-2 text-[15px] font-semibold text-ink">
+                    {label}
+                    <input id={'measurement-'+key} type="text" maxLength={64}
+                      inputMode={['zipper','plates','salwarBlouse','plazoBlouse','salwarLehnga','plazoLehnga'].includes(key) ? 'text' : 'decimal'}
+                      value={measurements[key] ?? ''} autoComplete="off"
+                      onChange={e=>handleMeasureChange(key,e.target.value)}
+                      className="w-full min-w-0 h-[52px] rounded-xl border border-line-strong bg-paper px-3 font-mono text-lg focus:outline-none focus:ring-2 focus:ring-accent"/>
                   </label>
-                  <input
-                    id={`m-${field.key}`}
-                    type="text"
-                    inputMode="decimal"
-                    value={measurements[field.key] ?? ''}
-                    onChange={(e) => handleMeasureChange(field.key, e.target.value)}
-                    placeholder={field.placeholder}
-                    className="mt-1 w-full min-h-[48px] rounded-xl border border-line-strong bg-paper px-3.5 font-mono text-[16px] font-medium text-ink placeholder:text-ink-placeholder tabular-nums focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/20"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
+                ))}
+              </div>
+            </section>
+          );
+        })}
         {/* Card 5: Notes */}
         <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
           <label htmlFor="entry-notes" className="block font-display text-lg font-semibold text-ink">
-            Fitting &amp; Design Notes
+            Note
           </label>
           <textarea
             id="entry-notes"
@@ -457,8 +358,8 @@ export function EntryFormView({
             Cancel
           </button>
           <button
-            type="submit"
-            className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-accent px-8 text-[15px] font-semibold text-accent-fg shadow-sm transition-colors hover:bg-accent-dark active:scale-[0.99] cursor-pointer"
+            type="submit" disabled={!canSave}
+            className="disabled:opacity-50 disabled:cursor-not-allowed inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-accent px-8 text-[15px] font-semibold text-accent-fg shadow-sm transition-colors hover:bg-accent-dark active:scale-[0.99] cursor-pointer"
           >
             <Check className="h-5 w-5" aria-hidden="true" />
             <span>{isEditing ? 'Save Changes' : 'Save Entry'}</span>

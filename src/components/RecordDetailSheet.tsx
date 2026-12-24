@@ -1,3 +1,4 @@
+import { GROUPS } from '../utils/ledgerMath';
 import { useEffect, useRef, useState } from 'react';
 import { MessageCircle, Pencil, Phone, Trash2, X } from 'lucide-react';
 import type { CustomerRecord } from '../types/ledger';
@@ -47,11 +48,7 @@ export function RecordDetailSheet({
     year: 'numeric',
   });
 
-  const groups: Array<{ id: 'upper' | 'lower' | 'blouse'; title: string }> = [
-    { id: 'upper', title: 'Top / Kurti / Kameez' },
-    { id: 'lower', title: 'Bottom / Salwar / Pant' },
-    { id: 'blouse', title: 'Blouse / Choli' },
-  ];
+  const groups = GROUPS.map(title => ({id:title,title}));
 
   const filledGroups = groups
     .map((group) => ({
@@ -92,17 +89,11 @@ export function RecordDetailSheet({
               id="detail-customer-name"
               className="mt-1 font-display text-[26px] font-semibold leading-tight text-ink"
             >
-              {record.name}
+              {record.name || record.phone || "Entry #"+record.serialNumber}
             </h2>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
-              <span className="font-mono tabular-nums">{formatPhoneDisplay(record.phone)}</span>
-              <span aria-hidden="true">·</span>
-              <span>{record.garmentType}</span>
-            </p>
+            <p className="mt-1 text-sm text-ink-muted">{record.phone && <span className="font-mono">{formatPhoneDisplay(record.phone)}{record.garmentType && ' · '}</span>}{record.garmentType}</p>
           </div>
-
-          <button
-            type="button"
+          <button type="button"
             onClick={onClose}
             aria-label="Close customer details"
             className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-xl text-ink-muted hover:bg-surface-muted hover:text-ink cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -127,7 +118,7 @@ export function RecordDetailSheet({
             {waNumber && (
               <a
                 href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
-                  `Namaste ${record.name}, regarding your order #${record.serialNumber} (${record.garmentType}).`,
+                  `Namaste ${record.name}, regarding your order #${record.serialNumber}${record.garmentType ? ' ('+record.garmentType+')' : ''}.`,
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -165,14 +156,14 @@ export function RecordDetailSheet({
               {filledGroups.map((group) => (
                 <div key={group.id}>
                   <h3 className="text-xs font-semibold tracking-wide text-ink-muted pb-2 border-b border-line">
-                    {group.title} (inches)
+                    {group.title}
                   </h3>
                   <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
                     {group.fields.map((field) => (
                       <div key={field.key} className="rounded-xl bg-paper px-3 py-2.5">
                         <dt className="text-xs text-ink-muted">{field.label}</dt>
                         <dd className="mt-0.5 font-mono text-[18px] font-semibold text-ink tabular-nums">
-                          {record.measurements[field.key]}&Prime;
+                          {record.measurements[field.key]}
                         </dd>
                       </div>
                     ))}

@@ -1,3 +1,4 @@
+import {fullLabel} from '../utils/ledgerMath';
 import { authorizedFetch } from '../auth';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -509,7 +510,7 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
                   {detectedMeasurements.length > 0 && (
                     <div>
                       <p className="text-xs font-semibold text-ink-muted pb-1.5 border-b border-line">
-                        Found {detectedMeasurements.length} measurements (inches)
+                        Found {detectedMeasurements.length} measurements
                       </p>
                       <dl className="mt-2.5 grid grid-cols-2 gap-2 text-sm">
                         {detectedMeasurements.map((field) => (
@@ -517,9 +518,9 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
                             key={field.key}
                             className="flex items-center justify-between rounded-lg bg-paper px-3 py-2"
                           >
-                            <dt className="text-xs text-ink-muted truncate pr-2">{field.shortLabel}</dt>
+                            <dt className="text-sm text-ink-muted break-words pr-2">{fullLabel(field)}</dt>
                             <dd className="font-mono font-semibold text-ink tabular-nums">
-                              {scanResult.measurements[field.key]}&Prime;
+                              {scanResult.measurements[field.key]}
                             </dd>
                           </div>
                         ))}

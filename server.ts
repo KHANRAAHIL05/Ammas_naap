@@ -1,3 +1,4 @@
+import { MEASUREMENT_FIELDS, fullLabel } from './src/utils/ledgerMath';
 import 'dotenv/config';
 import { installLedger } from './database';
 import express from 'express';
@@ -13,66 +14,9 @@ const ai = new GoogleGenAI({
 
 });
 
-const SCAN_RESPONSE_SCHEMA = {
-  type: 'object',
-  properties: {
-    serialNumber: {
-      type: 'integer',
-      description: 'Customer serial number only, e.g. 3463. Omit if not visible.',
-    },
-    name: {
-      type: 'string',
-      description: 'Customer name if visible on the page, otherwise empty string.',
-    },
-    phone: {
-      type: 'string',
-      description: 'Customer phone/mobile number digits if visible on the page, otherwise empty string.',
-    },
-    garmentType: {
-      type: 'string',
-      description: 'Garment description such as Suit / Salwar Kameez, Kurti & Pant, Blouse, Lehenga / Choli, Sharara / Gharara, Anarkali / Gown, Alteration, or empty string.',
-    },
-    notes: {
-      type: 'string',
-      description: 'Any extra fitting notes, neck design notes, piping/lining instructions, or delivery notes.',
-    },
-    measurements: {
-      type: 'object',
-      properties: {
-        topLength: { type: 'string', description: 'Top / Kurti / Kameez length in inches (e.g. "42" or "42.5").' },
-        chest: { type: 'string', description: 'Chest / Bust / Chhati measurement in inches.' },
-        upperChest: { type: 'string', description: 'Upper chest measurement in inches.' },
-        waist: { type: 'string', description: 'Waist / Kamar measurement in inches.' },
-        hip: { type: 'string', description: 'Hip / Seat measurement in inches.' },
-        shoulder: { type: 'string', description: 'Shoulder / Teera measurement in inches.' },
-        armhole: { type: 'string', description: 'Armhole / Mudda measurement in inches.' },
-        sleeveLength: { type: 'string', description: 'Sleeve / Baju / Astin length in inches.' },
-        sleeveRound: { type: 'string', description: 'Sleeve round / Mori / Mohri measurement in inches.' },
-        frontNeck: { type: 'string', description: 'Front neck / Gala depth in inches.' },
-        backNeck: { type: 'string', description: 'Back neck depth in inches.' },
-        slitLength: { type: 'string', description: 'Chak / Slit / Chaak length in inches.' },
-        bottomLength: { type: 'string', description: 'Salwar / Pant / Plazo / Lehenga length in inches.' },
-        bottomWaist: { type: 'string', description: 'Bottom belt / waist measurement in inches.' },
-        thigh: { type: 'string', description: 'Thigh / Jangh measurement in inches.' },
-        knee: { type: 'string', description: 'Knee / Ghutna measurement in inches.' },
-        ankle: { type: 'string', description: 'Bottom mori / ankle / paincha opening in inches.' },
-        blouseLength: { type: 'string', description: 'Blouse length in inches (if blouse entry).' },
-        apexPoint: { type: 'string', description: 'Apex / dart / tucks point in inches.' },
-        blouseWaist: { type: 'string', description: 'Blouse waist / lower band in inches.' },
-      },
-
-    },
-    confidenceNote: {
-      type: 'string',
-      description: 'Short plain-English warning about any blurry or uncertain handwritten digit the user should double-check.',
-    },
-    rawText: {
-      type: 'string',
-      description: 'Brief transcription of the main handwritten lines seen on the page.',
-    },
-  },
-  required: ['measurements'],
-};
+const scanKeys = MEASUREMENT_FIELDS.map(field => field.key);
+const registerLabels = MEASUREMENT_FIELDS.filter(field=>field.group !== 'Earlier measurements')
+  .map(field => fullLabel(field) + ' = ' + field.key).join('; ');
 
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
@@ -125,15 +69,16 @@ Common Indian tailoring shorthand on register pages:
 - F / FN / Front Gala = frontNeck
 - B / BN / Back Gala = backNeck
 - Chak / Chaak / Slit = slitLength
-- Salwar / Pant / Bottom / Plazo L = bottomLength
-- Belt = bottomWaist
-- Mori / Paincha = ankle (or sleeveRound if written next to sleeve)
+Register field map: ${registerLabels}.
+Palazo and Palazzo mean Plazo. Keep the Salwar and Plazo fields separate. Never copy a shared measurement into both.
+For a combined SALWAR/PALAZO column, use the marked garment only. If unclear, keep the written values in notes and ask for garment confirmation in confidenceNote.
+Ignore printed headings, the shop phone number, prices and empty dotted lines. Only use the customer phone next to Ph. Keep Plates and Zipper as written.
 - Apex / Dart / Point = apexPoint
 Convert fractions like 38 1/2 to decimal "38.5", 38 1/4 to "38.25", 38 3/4 to "38.75".
 Never use a page number as a customer serial number. Ignore crossed-out values. Mark overwritten digits for review in confidenceNote. Leave string fields as empty strings or omit them if they are genuinely not written on the page. NEVER invent or guess numbers that are not visible.`;
 
       const prompt = systemInstruction + '\nReturn only JSON with keys serialNumber (integer if visible), name, phone, garmentType, notes, confidenceNote, rawText and measurements (object with string values). Use only these measurement keys: ' +
-        Object.keys(SCAN_RESPONSE_SCHEMA.properties.measurements.properties).join(', ');
+        scanKeys.join(', ');
       const scan = (model: string) => ai.interactions.create({
         model,
         input: [
@@ -161,7 +106,7 @@ Never use a page number as a customer serial number. Ignore crossed-out values. 
       const m = parsed?.measurements;
       if (!m || typeof m !== 'object' || Array.isArray(m)) throw new SyntaxError();
       const measurements: Record<string, string> = {};
-      for (const key of Object.keys(SCAN_RESPONSE_SCHEMA.properties.measurements.properties)) {
+      for (const key of scanKeys) {
         if (typeof m[key] === 'string' || typeof m[key] === 'number') measurements[key] = String(m[key]);
       }
       const data: Record<string, unknown> = { measurements };

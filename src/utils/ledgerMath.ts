@@ -28,41 +28,63 @@ export const ORDER_STATUSES: OrderStatus[] = [
   'Delivered',
 ];
 
+export const GROUPS = ['Shirt', 'Salwar', 'Plazo', 'Earlier measurements'] as const;
 export interface MeasurementFieldMeta {
   key: keyof Measurements;
   label: string;
-  shortLabel: string;
-  placeholder: string;
-  group: 'upper' | 'lower' | 'blouse';
+  group: typeof GROUPS[number];
 }
 
 export const MEASUREMENT_FIELDS: MeasurementFieldMeta[] = [
-  // Upper body / Top / Kurti / Kameez
-  { key: 'topLength', label: 'Top / Kurti Length', shortLabel: 'Length', placeholder: '42', group: 'upper' },
-  { key: 'chest', label: 'Chest / Bust', shortLabel: 'Chest', placeholder: '38', group: 'upper' },
-  { key: 'upperChest', label: 'Upper Chest', shortLabel: 'Up. Chest', placeholder: '36.5', group: 'upper' },
-  { key: 'waist', label: 'Waist', shortLabel: 'Waist', placeholder: '33', group: 'upper' },
-  { key: 'hip', label: 'Hip', shortLabel: 'Hip', placeholder: '41', group: 'upper' },
-  { key: 'shoulder', label: 'Shoulder (Teera)', shortLabel: 'Shoulder', placeholder: '14.5', group: 'upper' },
-  { key: 'armhole', label: 'Armhole (Mudda)', shortLabel: 'Armhole', placeholder: '16.5', group: 'upper' },
-  { key: 'sleeveLength', label: 'Sleeve Length', shortLabel: 'Sleeve L', placeholder: '17', group: 'upper' },
-  { key: 'sleeveRound', label: 'Sleeve Round (Mori)', shortLabel: 'Sleeve R', placeholder: '11', group: 'upper' },
-  { key: 'frontNeck', label: 'Front Neck Depth', shortLabel: 'F. Neck', placeholder: '6.5', group: 'upper' },
-  { key: 'backNeck', label: 'Back Neck Depth', shortLabel: 'B. Neck', placeholder: '8', group: 'upper' },
-  { key: 'slitLength', label: 'Chak / Slit Height', shortLabel: 'Chak', placeholder: '21', group: 'upper' },
-
-  // Lower body / Salwar / Pant / Lehenga
-  { key: 'bottomLength', label: 'Bottom / Pant Length', shortLabel: 'Bot. L', placeholder: '38', group: 'lower' },
-  { key: 'bottomWaist', label: 'Belt / Bottom Waist', shortLabel: 'Belt', placeholder: '34', group: 'lower' },
-  { key: 'thigh', label: 'Thigh', shortLabel: 'Thigh', placeholder: '24', group: 'lower' },
-  { key: 'knee', label: 'Knee', shortLabel: 'Knee', placeholder: '16', group: 'lower' },
-  { key: 'ankle', label: 'Bottom Mori / Ankle', shortLabel: 'Mori', placeholder: '13', group: 'lower' },
-
-  // Blouse / Choli
-  { key: 'blouseLength', label: 'Blouse Length', shortLabel: 'Bl. Len', placeholder: '14.5', group: 'blouse' },
-  { key: 'apexPoint', label: 'Apex / Dart Point', shortLabel: 'Dart Pt', placeholder: '10', group: 'blouse' },
-  { key: 'blouseWaist', label: 'Blouse Waist', shortLabel: 'Bl. Waist', placeholder: '32', group: 'blouse' },
+  { key: 'topLength', label: 'Shirt length', group: 'Shirt' },
+  { key: 'chest', label: 'Chest', group: 'Shirt' },
+  { key: 'waist', label: 'Waist', group: 'Shirt' },
+  { key: 'hip', label: 'Hip', group: 'Shirt' },
+  { key: 'ghera', label: 'Ghera', group: 'Shirt' },
+  { key: 'slitLength', label: 'Slits (Chaak)', group: 'Shirt' },
+  { key: 'shoulder', label: 'Teera', group: 'Shirt' },
+  { key: 'frontNeck', label: 'Neck (Front)', group: 'Shirt' },
+  { key: 'backNeck', label: 'Neck (Back)', group: 'Shirt' },
+  { key: 'sleeveLength', label: 'Sleeves', group: 'Shirt' },
+  { key: 'sleeveRound', label: 'Sleeves (Moohri)', group: 'Shirt' },
+  { key: 'plates', label: 'Plates', group: 'Shirt' },
+  { key: 'zipper', label: 'Zipper', group: 'Shirt' },
+  { key: 'dupattaLength', label: 'Dupatta length', group: 'Shirt' },
+  { key: 'salwarLength', label: 'Salwar length', group: 'Salwar' },
+  { key: 'salwarBelt', label: 'Belt', group: 'Salwar' },
+  { key: 'salwarPahunchaLength', label: 'Pahuncha Length', group: 'Salwar' },
+  { key: 'salwarPahunchaWidth', label: 'Pahuncha Width', group: 'Salwar' },
+  { key: 'salwarThighs', label: 'Thighs', group: 'Salwar' },
+  { key: 'salwarLehnga', label: 'Lehnga', group: 'Salwar' },
+  { key: 'salwarBlouse', label: 'Blouse', group: 'Salwar' },
+  { key: 'plazoLength', label: 'Plazo length', group: 'Plazo' },
+  { key: 'plazoBelt', label: 'Belt', group: 'Plazo' },
+  { key: 'plazoPahunchaLength', label: 'Pahuncha Length', group: 'Plazo' },
+  { key: 'plazoPahunchaWidth', label: 'Pahuncha Width', group: 'Plazo' },
+  { key: 'plazoThighs', label: 'Thighs', group: 'Plazo' },
+  { key: 'plazoLehnga', label: 'Lehnga', group: 'Plazo' },
+  { key: 'plazoBlouse', label: 'Blouse', group: 'Plazo' },
+  { key: 'upperChest', label: 'Upper Chest', group: 'Earlier measurements' },
+  { key: 'armhole', label: 'Armhole', group: 'Earlier measurements' },
+  { key: 'bottomLength', label: 'Bottom length', group: 'Earlier measurements' },
+  { key: 'bottomWaist', label: 'Bottom waist', group: 'Earlier measurements' },
+  { key: 'thigh', label: 'Thigh', group: 'Earlier measurements' },
+  { key: 'knee', label: 'Knee', group: 'Earlier measurements' },
+  { key: 'ankle', label: 'Ankle', group: 'Earlier measurements' },
+  { key: 'blouseLength', label: 'Blouse length', group: 'Earlier measurements' },
+  { key: 'apexPoint', label: 'Apex Point', group: 'Earlier measurements' },
+  { key: 'blouseWaist', label: 'Blouse waist', group: 'Earlier measurements' },
 ];
+
+export function fullLabel(field: MeasurementFieldMeta) {
+  return ['Salwar','Plazo'].includes(field.group) && !field.label.startsWith(field.group)
+    ? field.group + ' ' + field.label : field.label;
+}
+
+export function hasDetails(r: Partial<CustomerRecord>) {
+  return [r.name, r.phone, r.alternatePhone, r.notes, ...MEASUREMENT_FIELDS.map(f=>r.measurements?.[f.key])]
+    .some(value=>typeof value === 'string' && value.trim() !== '');
+}
 
 export function getNextSerialNumber(records: CustomerRecord[]): number {
   if (records.length === 0) {
@@ -175,12 +197,10 @@ export function validateRecordInput(
     }
   }
 
-  if (!input.name.trim()) {
-    errors.name = 'Please enter the customer name.';
-  }
+
 
   const phoneDigits = normalizeDigits(input.phone);
-  if (phoneDigits.length < 7) {
+  if (input.phone.trim() && phoneDigits.length < 7) {
     errors.phone = 'Enter a valid contact number (at least 7 digits).';
   }
 
@@ -220,9 +240,10 @@ export function recordsToCsv(records: CustomerRecord[]): string {
     'Serial Number',
     'Name',
     'Phone',
+    'Alternate phone',
     'Garment Type',
     'Status',
-    ...MEASUREMENT_FIELDS.map((f) => f.label),
+    ...MEASUREMENT_FIELDS.map(fullLabel),
     'Notes',
     'Updated At',
   ];
@@ -234,6 +255,7 @@ export function recordsToCsv(records: CustomerRecord[]): string {
         r.serialNumber,
         r.name,
         r.phone,
+        r.alternatePhone,
         r.garmentType,
         r.status,
         ...MEASUREMENT_FIELDS.map((f) => r.measurements[f.key] ?? ''),
@@ -260,8 +282,7 @@ export function normalizeImportedRecords(rawData: unknown): CustomerRecord[] {
     const rec = item as Partial<CustomerRecord>;
     const serial = Number(rec.serialNumber);
     if (!Number.isInteger(serial) || serial < 1 || seenSerials.has(serial)) continue;
-    if (typeof rec.name !== 'string' || !rec.name.trim()) continue;
-    if (typeof rec.phone !== 'string' || !rec.phone.trim()) continue;
+    if (!hasDetails(rec)) continue;
 
     seenSerials.add(serial);
     const measurements: Measurements = {};
@@ -282,12 +303,12 @@ export function normalizeImportedRecords(rawData: unknown): CustomerRecord[] {
     validRecords.push({
       id: typeof rec.id === 'string' && rec.id ? rec.id : `rec-${serial}-${Date.now()}`,
       serialNumber: serial,
-      name: rec.name.trim(),
-      phone: rec.phone.trim(),
+      name: typeof rec.name === 'string' ? rec.name.trim() : '',
+      phone: typeof rec.phone === 'string' ? rec.phone.trim() : '',
       alternatePhone: typeof rec.alternatePhone === 'string' ? rec.alternatePhone.trim() : undefined,
       garmentType: GARMENT_TYPES.includes(rec.garmentType as GarmentType)
         ? (rec.garmentType as GarmentType)
-        : matchGarmentType(rec.garmentType),
+        : rec.garmentType ? matchGarmentType(rec.garmentType) : '',
       status,
       measurements,
       notes: typeof rec.notes === 'string' ? rec.notes.trim() : undefined,
@@ -326,14 +347,7 @@ interface CustomerRecord {
   garmentType: 'Suit / Salwar Kameez' | 'Kurti & Pant' | 'Blouse' | 'Lehenga / Choli' | 'Sharara / Gharara' | 'Anarkali / Gown' | 'Alteration' | 'Other';
   status: 'Saved' | 'Cutting' | 'Stitching' | 'Ready' | 'Delivered';
   measurements: {
-    // Upper Body / Kurti / Kameez (inches)
-    topLength?: string; chest?: string; upperChest?: string; waist?: string; hip?: string;
-    shoulder?: string; armhole?: string; sleeveLength?: string; sleeveRound?: string;
-    frontNeck?: string; backNeck?: string; slitLength?: string;
-    // Lower Body / Salwar / Pant (inches)
-    bottomLength?: string; bottomWaist?: string; thigh?: string; knee?: string; ankle?: string;
-    // Blouse / Choli (inches)
-    blouseLength?: string; apexPoint?: string; blouseWaist?: string;
+    ${MEASUREMENT_FIELDS.map(f=>f.key+'?: string;').join(' ')}
   };
   notes?: string;
   createdAt: string;

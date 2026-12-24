@@ -44,3 +44,8 @@ test('parseMeasurementText maps blouse length and waist when garment is Blouse',
   assert.equal(parsed.measurements.blouseWaist, '31');
   assert.equal(parsed.measurements.apexPoint, '10');
 });
+
+test('register sections keep independent sizes',()=>{
+  const {measurements:m}=parseMeasurementText('Shirt\nGhera 55\nZipper Side\nSalwar\nSalwar length 40\nBelt 34\nPahuncha Width 9\nPalazo\nPlazo length 39\nBelt 33\nPahuncha Width 12');
+  assert.deepEqual(m,{ghera:'55',zipper:'Side',salwarLength:'40',salwarBelt:'34',salwarPahunchaWidth:'9',plazoLength:'39',plazoBelt:'33',plazoPahunchaWidth:'12'});
+});

@@ -1,6 +1,7 @@
 export type AppTab = 'records' | 'new' | 'scan' | 'settings';
 
 export type GarmentType =
+  | ''
   | 'Suit / Salwar Kameez'
   | 'Kurti & Pant'
   | 'Blouse'
@@ -13,6 +14,24 @@ export type GarmentType =
 export type OrderStatus = 'Saved' | 'Cutting' | 'Stitching' | 'Ready' | 'Delivered';
 
 export interface Measurements {
+  ghera?: string;
+  plates?: string;
+  zipper?: string;
+  dupattaLength?: string;
+  salwarLength?: string;
+  salwarBelt?: string;
+  salwarPahunchaLength?: string;
+  salwarPahunchaWidth?: string;
+  salwarThighs?: string;
+  salwarLehnga?: string;
+  salwarBlouse?: string;
+  plazoLength?: string;
+  plazoBelt?: string;
+  plazoPahunchaLength?: string;
+  plazoPahunchaWidth?: string;
+  plazoThighs?: string;
+  plazoLehnga?: string;
+  plazoBlouse?: string;
   // Upper body / Kurti / Kameez
   topLength?: string;
   chest?: string;

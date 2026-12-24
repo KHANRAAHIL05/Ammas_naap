@@ -1,7 +1,7 @@
 import { authUrl, publishableKey } from './src/authConfig';
 import { randomUUID } from 'node:crypto';
 import type { Express } from 'express';
-import { MEASUREMENT_FIELDS, normalizeImportedRecords, validateRecordInput } from './src/utils/ledgerMath';
+import { hasDetails, MEASUREMENT_FIELDS, normalizeImportedRecords, validateRecordInput } from './src/utils/ledgerMath';
 import type { CustomerRecord } from './src/types/ledger';
 
 type Row = Record<string, string | number | null>;
@@ -12,12 +12,14 @@ class Failure extends Error {
 
 export function toRow(input: CustomerRecord, importing = false): Row {
   const invalid = new Failure(400, 'Check the serial, name, phone and measurements.');
-  if (!input || typeof input.name !== 'string' || typeof input.phone !== 'string' ||
+  if (!input || !hasDetails(input)) throw new Failure(400, 'Enter at least one detail to save.');
+  input = {...input, name:input.name ?? '', phone:input.phone ?? ''};
+  if (typeof input.name !== 'string' || typeof input.phone !== 'string' ||
       !validateRecordInput(input, []).valid || Number(input.serialNumber) > 2147483647) throw invalid;
   const [r] = normalizeImportedRecords([input]);
   const row: Row = {
-    serial_number: r.serialNumber, name: r.name, phone: r.phone,
-    alternate_phone: r.alternatePhone || null, garment_type: r.garmentType,
+    serial_number: r.serialNumber, name: r.name || null, phone: r.phone || null,
+    alternate_phone: r.alternatePhone || null, garment_type: r.garmentType || null,
     status: r.status, notes: r.notes || null,
   };
   for (const {key} of MEASUREMENT_FIELDS) {
@@ -40,9 +42,9 @@ export function fromRow(row: Row): CustomerRecord {
     if (typeof value === 'string' && value) measurements[key] = value;
   }
   return {
-    id: String(row.id), serialNumber: Number(row.serial_number), name: String(row.name),
-    phone: String(row.phone), alternatePhone: String(row.alternate_phone || ''),
-    status: row.status as CustomerRecord['status'], garmentType: row.garment_type as CustomerRecord['garmentType'],
+    id: String(row.id), serialNumber: Number(row.serial_number), name: String(row.name ?? ''),
+    phone: String(row.phone ?? ''), alternatePhone: String(row.alternate_phone || ''),
+    status: row.status as CustomerRecord['status'], garmentType: (row.garment_type || '') as CustomerRecord['garmentType'],
     measurements, notes: String(row.notes || ''), createdAt: String(row.created_at), updatedAt: String(row.updated_at),
   };
 }

@@ -70,7 +70,7 @@ test('searchRecords finds by name, phone (normalized), or serial number', () => 
   assert.equal(searchRecords(sampleRecords, 'notfound').length, 0);
 });
 
-test('validateRecordInput enforces required fields and prevents duplicates', () => {
+test('validateRecordInput allows missing details and prevents duplicates', () => {
   const dup = validateRecordInput({ serialNumber: 3462, name: 'Test', phone: '9876543210' }, sampleRecords);
   assert.equal(dup.valid, false);
   assert.ok(dup.errors.serialNumber?.includes('Rekha Joshi'));
@@ -84,7 +84,7 @@ test('validateRecordInput enforces required fields and prevents duplicates', () 
 
   const missing = validateRecordInput({ serialNumber: 3463, name: '  ', phone: '12' }, sampleRecords);
   assert.equal(missing.valid, false);
-  assert.ok(missing.errors.name);
+  assert.equal(missing.errors.name, undefined);
   assert.ok(missing.errors.phone);
 });
 

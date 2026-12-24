@@ -4,7 +4,7 @@ import type { CustomerRecord, OrderStatus } from '../types/ledger';
 import type { AppThemeId } from '../utils/themes';
 import { ThemePicker } from './ThemePicker';
 import {
-  formatPhoneDisplay,
+  fullLabel, MEASUREMENT_FIELDS, formatPhoneDisplay,
   getHighestSerialNumber,
   ORDER_STATUSES,
   searchRecords,
@@ -28,16 +28,8 @@ const STATUS_TEXT_COLOR: Record<OrderStatus, string> = {
 };
 
 function getQuickMeasurePreview(record: CustomerRecord): string {
-  const m = record.measurements;
-  const parts: string[] = [];
-  if (m.topLength) parts.push(`L ${m.topLength}"`);
-  else if (m.blouseLength) parts.push(`BL ${m.blouseLength}"`);
-  if (m.chest) parts.push(`Ch ${m.chest}"`);
-  if (m.waist) parts.push(`W ${m.waist}"`);
-  else if (m.blouseWaist) parts.push(`BW ${m.blouseWaist}"`);
-  if (m.hip) parts.push(`H ${m.hip}"`);
-  if (m.bottomLength) parts.push(`Bot ${m.bottomLength}"`);
-  return parts.slice(0, 4).join(' · ') || 'No measurements yet';
+  return MEASUREMENT_FIELDS.filter(f => record.measurements[f.key]).slice(0,4)
+    .map(f => fullLabel(f) + ' ' + record.measurements[f.key]).join(' · ') || record.notes || '';
 }
 
 export function RecordsView({
@@ -250,11 +242,10 @@ export function RecordsView({
                   <div className="mt-2.5 flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h2 className="font-display text-[19px] font-semibold leading-snug text-ink truncate">
-                        {record.name}
+                        {record.name || "Entry #"+record.serialNumber}
                       </h2>
                       <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
-                        <span className="font-mono tabular-nums">{formatPhoneDisplay(record.phone)}</span>
-                        <span aria-hidden="true">·</span>
+                        {record.phone && <span className="font-mono tabular-nums">{formatPhoneDisplay(record.phone)}{record.garmentType && ' · '}</span>}
                         <span className="truncate">{record.garmentType}</span>
                       </p>
                     </div>

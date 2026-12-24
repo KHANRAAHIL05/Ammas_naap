@@ -1,5 +1,5 @@
 import type { Measurements, ScanExtractedData } from '../types/ledger';
-import { matchGarmentType, parseMeasurementValue } from './ledgerMath';
+import { MEASUREMENT_FIELDS, fullLabel, matchGarmentType, parseMeasurementValue } from './ledgerMath';
 
 const NUMBER_PATTERN = '(\\d+(?:\\.\\d+)?(?:\\s+\\d+\\/\\d+)?)';
 
@@ -96,8 +96,35 @@ const FIELD_RULES: FieldRule[] = [
  * Google Lens, or typed notes (supports Hinglish tailoring abbreviations).
  */
 export function parseMeasurementText(rawText: string): ScanExtractedData {
-  const normalized = rawText.replace(/["”″]/g, '').replace(/\r/g, '\n');
+  let normalized = rawText.replace(/["”″]/g, '').replace(/\r/g, '\n');
   const measurements: Partial<Record<keyof Measurements, string>> = {};
+
+  // Handle the printed register before generic rules such as "length" and "waist".
+  let section = '';
+  const remaining: string[] = [];
+  const clean = (s:string) => s.toLowerCase().replace(/palazzo|palazo|plazzo/g,'plazo')
+    .replace(/[^a-z]/g,'').replace('mohri','moohri');
+  for (const line of normalized.split(/[\n,]/)) {
+    const group = clean(line);
+    if (['shirt','salwar','plazo'].includes(group) && !/\d/.test(line)) {
+      section = group;
+      continue;
+    }
+    const pair = line.trim().match(/^([a-z ().]+?)\s*[:=-]?\s*(\d+(?:\.\d+)?(?:\s+\d+\/\d+)?|yes|no|front|back|side)$/i);
+    if (pair) {
+      const label = clean(pair[1]);
+      const match = MEASUREMENT_FIELDS.find(f => f.group !== 'Earlier measurements' &&
+        (clean(fullLabel(f)) === label || (section === f.group.toLowerCase() && clean(f.label) === label)));
+      if (match && (section || !['chest','waist','hip','teera'].includes(label))) {
+        measurements[match.key] = parseMeasurementValue(pair[2]);
+        if (label.startsWith('salwar')) section='salwar';
+        if (label.startsWith('plazo')) section='plazo';
+        continue;
+      }
+    }
+    remaining.push(line);
+  }
+  normalized=remaining.join('\n');
 
   // Extract slash sleeve pairs like "Sl 17/11" or "Baju 16.5 / 11"
   const sleevePairMatch = normalized.match(
