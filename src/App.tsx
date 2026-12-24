@@ -19,8 +19,6 @@ export default function App() {
     addRecord,
     updateRecord,
     deleteRecord,
-    importRecords,
-    clearAllRecords,
   } = useLedgerStore();
 
   const [activeTab, setActiveTab] = useState<AppTab>('records');
@@ -190,8 +188,6 @@ export default function App() {
             records={records}
             currentTheme={theme}
             onSelectTheme={handleSelectTheme}
-            onImportRecords={importRecords}
-            onClearAll={clearAllRecords}
             onNotify={showToast}
           />
         )}
