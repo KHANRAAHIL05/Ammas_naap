@@ -1,3 +1,4 @@
+import { authReturnUrl } from './utils/authReturn';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, Scissors } from 'lucide-react';
@@ -48,7 +49,7 @@ export default function Access() {
         return;
       }
       const {error}=await auth.signInWithOAuth({
-        provider:'google', options:{redirectTo:location.origin+'/',queryParams:{prompt:'select_account'}},
+        provider:'google', options:{redirectTo:authReturnUrl(location.origin),queryParams:{prompt:'select_account'}},
       });
       if(error) throw error;
     } catch {
@@ -66,11 +67,11 @@ export default function Access() {
         const {error}=await auth.signInWithPassword({email:address,password});
         if(error) throw error;
       } else if(mode==='signup') {
-        const {data,error}=await auth.signUp({email:address,password,options:{emailRedirectTo:location.origin+'/'}});
+        const {data,error}=await auth.signUp({email:address,password,options:{emailRedirectTo:authReturnUrl(location.origin)}});
         if(error) throw error;
         if(!data.session) {change('login');setMessage('Check your email for a confirmation link before signing in.');}
       } else if(mode==='forgot') {
-        const {error}=await auth.resetPasswordForEmail(address,{redirectTo:location.origin+'/'});
+        const {error}=await auth.resetPasswordForEmail(address,{redirectTo:authReturnUrl(location.origin)});
         if(error) throw error;
         change('login');setMessage('If this email is registered, check your inbox for a reset link.');
       } else {
