@@ -93,3 +93,32 @@ test('December order and January delivery in India',()=>{
   for(const garmentCount of [0,-1,2.5]) assert.throws(()=>toRow({...order,garmentCount}));
   for(const deliveryOn of ['2026-12-24','2027-02-29']) assert.throws(()=>toRow({...order,deliveryOn}));
 });
+
+import deadlines from './api/deadlines';
+test('daily digest only sends to the configured recipient after activation',async t=>{
+  const env=process.env;
+  const original=global.fetch;
+  t.after(()=>{process.env=env; global.fetch=original;});
+  process.env={...env,CRON_SECRET:'test',WA_ENABLED:'false',WA_TO:'919999999999',WA_PHONE_ID:'123',WA_TOKEN:'fake',SUPABASE_SECRET_KEY:'fake',SUPABASE_URL:authUrl};
+  const requests:string[]=[];
+  global.fetch=async (url,init)=>{
+    requests.push(String(url));
+    if(String(url).includes('graph.facebook.com')){
+      const msg=JSON.parse(String(init?.body));
+      assert.equal(msg.to,process.env.WA_TO);
+      assert.equal(msg.template.components[0].parameters[1].text,'#7 (today)');
+      return Response.json({messages:[{id:'mock'}]});
+    }
+    return Response.json([{day:'2027-01-05',total:1,summary:'#7 (today)'}]);
+  };
+  const res={statusCode:0,setHeader(){},end(){}};
+  const run=(authorization:string)=>deadlines({method:'GET',headers:{authorization}} as any,res as any);
+  await run('wrong');
+  assert.equal(res.statusCode,401);
+  await run('Bearer test');
+  assert.equal(requests.length,0);
+  process.env.WA_ENABLED='true';
+  await run('Bearer test');
+  assert.equal(res.statusCode,204);
+  assert.equal(requests.length,3);
+});

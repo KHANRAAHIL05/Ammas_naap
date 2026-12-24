@@ -60,7 +60,7 @@ function databaseKey() {
   return process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 }
 
-async function db(path: string, method = 'GET', body?: unknown): Promise<Row[]> {
+export async function db(path: string, method = 'GET', body?: unknown): Promise<Row[]> {
   const url = (process.env.SUPABASE_URL || authUrl).trim().replace(/\/$/, '');
   const key = databaseKey();
   if (!url || !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) || !key)
