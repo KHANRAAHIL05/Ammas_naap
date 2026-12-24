@@ -1,3 +1,4 @@
+import { OrdersView } from './components/OrdersView';
 import { ContactsView } from './components/ContactsView';
 import { auth } from './auth';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -22,6 +23,7 @@ export default function App() {
   } = useLedgerStore();
 
   const [activeTab, setActiveTab] = useState<AppTab>('records');
+  const returnTab = useRef<AppTab>('records');
   const [selectedRecord, setSelectedRecord] = useState<CustomerRecord | null>(null);
   const [editingRecord, setEditingRecord] = useState<CustomerRecord | null>(null);
   const [suggestedSerial, setSuggestedSerial] = useState<number | null>(null);
@@ -75,12 +77,13 @@ export default function App() {
   }, []);
 
   const handleEditRecord = useCallback((record: CustomerRecord) => {
+    returnTab.current = activeTab;
     setEditingRecord(record);
     setScanPrefill(null);
     setSuggestedSerial(null);
     setActiveTab('new');
     window.scrollTo({ top: 0, behavior: 'auto' });
-  }, []);
+  }, [activeTab]);
 
   const handleApplyScanToForm = useCallback((data: ScanExtractedData) => {
     setEditingRecord(null);
@@ -102,7 +105,7 @@ export default function App() {
       setEditingRecord(null);
       setScanPrefill(null);
       setSuggestedSerial(null);
-      setActiveTab('records');
+      setActiveTab(editingId ? returnTab.current : 'records');
       window.scrollTo({ top: 0, behavior: 'auto' });
     },
     [addRecord, updateRecord, showToast],
@@ -170,7 +173,7 @@ export default function App() {
             initialSerial={suggestedSerial ?? nextSerial}
             prefillFromScan={scanPrefill}
             onSave={handleSaveEntry}
-            onCancel={() => handleNavigate('records')}
+            onCancel={() => handleNavigate(editingRecord ? returnTab.current : 'records')}
             onOpenScan={() => handleNavigate('scan')}
           />
         )}
@@ -182,6 +185,7 @@ export default function App() {
           />
         )}
 
+        {activeTab === 'orders' && <OrdersView records={records} open={setSelectedRecord} refresh={refresh} />}
         {activeTab === 'contacts' && <ContactsView records={records} />}
         {activeTab === 'settings' && (
           <SettingsView

@@ -1,4 +1,4 @@
-import { BookOpen, Camera, Settings, PlusCircle } from 'lucide-react';
+import { ClipboardList, BookOpen, Camera, Settings, PlusCircle } from 'lucide-react';
 import type { AppTab } from '../types/ledger';
 
 interface BottomNavProps {
@@ -15,6 +15,7 @@ export function BottomNav({ activeTab, onNavigate, onStartNew }: BottomNavProps)
     action: () => void;
   }> = [
     { id: 'records', label: 'Records', icon: BookOpen, action: () => onNavigate('records') },
+    { id: 'orders', label: 'Orders', icon: ClipboardList, action: () => onNavigate('orders') },
     { id: 'new', label: 'New Entry', icon: PlusCircle, action: onStartNew },
     { id: 'scan', label: 'Scan', icon: Camera, action: () => onNavigate('scan') },
     { id: 'settings', label: 'Settings', icon: Settings, action: () => onNavigate('settings') },
@@ -25,7 +26,7 @@ export function BottomNav({ activeTab, onNavigate, onStartNew }: BottomNavProps)
       aria-label="Mobile footer navigation"
       className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-line bg-surface/95 backdrop-blur-md pb-safe"
     >
-      <div className="grid grid-cols-4 h-[58px] items-center">
+      <div className="grid grid-cols-5 h-[58px] items-center">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;

@@ -96,3 +96,20 @@ test('manual calendars preserve year-end dates and omit alarms',()=>{
   assert.throws(()=>calendarFile(2,'2027-02-29'));
   assert.throws(()=>calendarFile(2,'2027-01-01\r\nSUMMARY:bad'));
 });
+
+import {orderState,dueLabel,byDeadline} from './src/utils/orders';
+test('Orders separates late, pending, undated and delivered across New Year',()=>{
+  const today='2027-01-01';
+  const late={...record,deliveryOn:'2026-12-31'};
+  const due={...record,deliveryOn:today};
+  const next={...record,deliveryOn:'2027-01-02'};
+  const done:CustomerRecord={...late,status:'Delivered'};
+  assert.equal(orderState(late,today),'Overdue');
+  assert.equal(orderState(done,today),'Delivered');
+  assert.equal(orderState(due,today),'Pending');
+  assert.equal(dueLabel(due,today),'Due today');
+  assert.equal(dueLabel(next,today),'Due tomorrow');
+  assert.equal(dueLabel(late,today),'1 day overdue');
+  assert.equal(dueLabel(record,today),'No due date');
+  assert.deepEqual([done,record,next,due,late].sort(byDeadline),[late,due,next,record,done]);
+});

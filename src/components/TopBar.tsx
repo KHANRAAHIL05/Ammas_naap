@@ -10,6 +10,7 @@ interface TopBarProps {
 export function TopBar({ activeTab, onNavigate, onStartNew }: TopBarProps) {
   const navLinks: Array<{ id: AppTab; label: string }> = [
     { id: 'records', label: 'Records' },
+    { id: 'orders', label: 'Orders' },
     { id: 'contacts', label: 'Contacts', },
     { id: 'scan', label: 'Scan' },
     { id: 'settings', label: 'Settings' },
