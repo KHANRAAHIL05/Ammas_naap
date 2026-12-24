@@ -17,7 +17,7 @@ test('bill requires stitching and skips unused extras',()=>{
   assert.equal(result.total,60030);
   assert.ok(result.message.includes("Total: ₹600.30"));
   assert.doesNotMatch(result.message, /before tax|stitching bill/i);
-  assert.ok(result.message.includes("Today"));
+  assert.deepEqual(result.message.split("\n").slice(0,3), ["Khan’s Dazzle Boutique","Resham","Today"]);
   assert.ok(result.message.includes('600.30') && !result.message.includes('private'));
 });
 test('WhatsApp phone formatting',()=>{

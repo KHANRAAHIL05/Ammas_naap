@@ -37,6 +37,7 @@ export function makeBill(person:Contact, fee:string, extras:Extra[], date:string
   const total = base + lines.reduce((sum,x)=>sum+paise(x.price),0);
   const message = [
     "Khan’s Dazzle Boutique",
+    "Resham",
     date,
     [person.name.trim(),'#'+person.serialNumber].filter(Boolean).join(' · '),
     '',
