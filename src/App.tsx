@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomNav } from './components/BottomNav';
-import { BooksView } from './components/BooksView';
+import { SettingsView } from './components/SettingsView';
 import { CameraScanView } from './components/CameraScanView';
 import { EntryFormView } from './components/EntryFormView';
 import { RecordDetailSheet } from './components/RecordDetailSheet';
@@ -159,13 +159,11 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'books' && (
-          <BooksView
+        {activeTab === 'settings' && (
+          <SettingsView
             records={records}
             currentTheme={theme}
             onSelectTheme={handleSelectTheme}
-            onSelectRecord={setSelectedRecord}
-            onStartNewWithSerial={(serial) => handleStartNew(serial)}
             onImportRecords={importRecords}
             onClearAll={clearAllRecords}
             onNotify={showToast}

@@ -17,7 +17,7 @@ const SCAN_RESPONSE_SCHEMA = {
   properties: {
     serialNumber: {
       type: 'integer',
-      description: 'Page or serial number written on the register page, e.g. 3463. Omit if not visible.',
+      description: 'Customer serial number only, e.g. 3463. Omit if not visible.',
     },
     name: {
       type: 'string',
@@ -110,7 +110,7 @@ async function startServer() {
       const base64Data = imageBase64.includes(',') ? imageBase64.split(',')[1] : imageBase64;
 
       const systemInstruction = `You are an expert assistant for an Indian women's attire & tailoring boutique.
-Your job is to carefully read handwritten pages from a physical measurement register book (often in English, Hinglish, or Hindi abbreviations).
+Your job is to carefully read handwritten pages from a physical measurement sheet (often in English, Hinglish, or Hindi abbreviations).
 Common Indian tailoring shorthand on register pages:
 - L / Len / Lambai = topLength (or blouseLength if it is clearly a blouse entry)
 - Ch / C / Chest / Bust / Chhati = chest
@@ -128,7 +128,7 @@ Common Indian tailoring shorthand on register pages:
 - Mori / Paincha = ankle (or sleeveRound if written next to sleeve)
 - Apex / Dart / Point = apexPoint
 Convert fractions like 38 1/2 to decimal "38.5", 38 1/4 to "38.25", 38 3/4 to "38.75".
-Ignore crossed-out values. Mark overwritten digits for review in confidenceNote. Leave string fields as empty strings or omit them if they are genuinely not written on the page. NEVER invent or guess numbers that are not visible.`;
+Never use a page number as a customer serial number. Ignore crossed-out values. Mark overwritten digits for review in confidenceNote. Leave string fields as empty strings or omit them if they are genuinely not written on the page. NEVER invent or guess numbers that are not visible.`;
 
       const prompt = systemInstruction + '\nReturn only JSON with keys serialNumber (integer if visible), name, phone, garmentType, notes, confidenceNote, rawText and measurements (object with string values). Use only these measurement keys: ' +
         Object.keys(SCAN_RESPONSE_SCHEMA.properties.measurements.properties).join(', ');

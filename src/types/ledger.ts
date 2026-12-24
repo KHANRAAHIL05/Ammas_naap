@@ -1,4 +1,4 @@
-export type AppTab = 'records' | 'new' | 'scan' | 'books';
+export type AppTab = 'records' | 'new' | 'scan' | 'settings';
 
 export type GarmentType =
   | 'Suit / Salwar Kameez'
@@ -54,23 +54,6 @@ export interface CustomerRecord {
   updatedAt: string;
 }
 
-export interface BookInfo {
-  bookNumber: number;
-  pageNumber: number;
-  rangeStart: number;
-  rangeEnd: number;
-  label: string;
-}
-
-export interface BookSummary {
-  bookNumber: number;
-  rangeStart: number;
-  rangeEnd: number;
-  entryCount: number;
-  highestSerialInBook: number;
-  lowestSerialInBook: number;
-  fillPercent: number;
-}
 
 export interface ScanExtractedData {
   serialNumber?: number | null;

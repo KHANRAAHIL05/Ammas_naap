@@ -223,7 +223,7 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
             Scan Register Page
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Take a picture of your measurement book page — sizes auto-parse and pre-fill the form for you.
+            Take a picture of your measurement sheet — sizes auto-parse and pre-fill the form for you.
           </p>
         </div>
 
@@ -322,7 +322,7 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
           </div>
 
           <h2 className="mt-4 font-display text-[22px] font-semibold text-ink">
-            Point Your Camera at the Book Page
+            Point Your Camera at the Measurement Sheet
           </h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-ink-muted text-balance">
             Once you snap a picture, the app reads the serial number, customer details, and measurements automatically so you can review and save.

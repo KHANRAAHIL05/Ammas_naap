@@ -9,7 +9,6 @@ import type {
 } from '../types/ledger';
 import {
   GARMENT_TYPES,
-  getBookInfo,
   matchGarmentType,
   MEASUREMENT_FIELDS,
   ORDER_STATUSES,
@@ -80,12 +79,6 @@ export function EntryFormView({
       setShowBlouse(true);
     }
   }, [garmentType]);
-
-  const parsedSerial = Number(serialInput);
-  const liveBookInfo = useMemo(() => {
-    if (!Number.isInteger(parsedSerial) || parsedSerial < 1) return null;
-    return getBookInfo(parsedSerial);
-  }, [parsedSerial]);
 
   const upperFields = useMemo(() => MEASUREMENT_FIELDS.filter((f) => f.group === 'upper'), []);
   const lowerFields = useMemo(() => MEASUREMENT_FIELDS.filter((f) => f.group === 'lower'), []);
@@ -214,14 +207,8 @@ export function EntryFormView({
                     : 'border-line-strong focus:border-accent focus:ring-accent/20'
                 }`}
               />
-              {errors.serialNumber ? (
+              {errors.serialNumber && (
                 <p className="mt-1.5 text-xs font-medium text-danger">{errors.serialNumber}</p>
-              ) : (
-                liveBookInfo && (
-                  <p className="mt-1.5 text-xs text-ink-muted tabular-nums">
-                    Auto-placed in <strong className="text-ink">{liveBookInfo.label}</strong> (pages {liveBookInfo.rangeStart}–{liveBookInfo.rangeEnd})
-                  </p>
-                )
               )}
             </div>
 

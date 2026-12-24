@@ -1,4 +1,4 @@
-import { BookOpen, Camera, Layers, PlusCircle } from 'lucide-react';
+import { BookOpen, Camera, Settings, PlusCircle } from 'lucide-react';
 import type { AppTab } from '../types/ledger';
 
 interface BottomNavProps {
@@ -17,7 +17,7 @@ export function BottomNav({ activeTab, onNavigate, onStartNew }: BottomNavProps)
     { id: 'records', label: 'Records', icon: BookOpen, action: () => onNavigate('records') },
     { id: 'new', label: 'New Entry', icon: PlusCircle, action: onStartNew },
     { id: 'scan', label: 'Scan', icon: Camera, action: () => onNavigate('scan') },
-    { id: 'books', label: 'Books', icon: Layers, action: () => onNavigate('books') },
+    { id: 'settings', label: 'Settings', icon: Settings, action: () => onNavigate('settings') },
   ];
 
   return (

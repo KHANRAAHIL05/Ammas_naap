@@ -132,10 +132,10 @@ export function parseMeasurementText(rawText: string): ScanExtractedData {
     phone = phoneMatch[0].trim();
   }
 
-  // Match serial number (#3463, No. 3463, Pg 3463, S.No 3463, or standalone 3-5 digit number at start)
+  // Match serial number (#3463, No. 3463, S.No 3463, or standalone 3-5 digit number at start)
   let serialNumber: number | null = null;
   const serialMatch =
-    normalized.match(/(?:#|s\.?\s*no\.?|serial|sr\.?|page|pg\.?|no\.?)\s*[:=\-]?\s*(\d{1,6})\b/i) ||
+    normalized.match(/(?:#|s\.?\s*no\.?|serial|sr\.?|no\.?)\s*[:=\-]?\s*(\d{1,6})\b/i) ||
     normalized.match(/^\s*(\d{3,6})\b/);
   if (serialMatch) {
     const candidate = Number(serialMatch[1]);

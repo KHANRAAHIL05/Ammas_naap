@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  getBookInfo,
   getNextSerialNumber,
   searchRecords,
-  summarizeBooks,
   validateRecordInput,
   parseMeasurementValue,
   formatPhoneDisplay,
@@ -50,44 +48,6 @@ const sampleRecords: CustomerRecord[] = [
   },
 ];
 
-test('getBookInfo computes 100-page books accurately across boundaries', () => {
-  assert.deepEqual(getBookInfo(1), {
-    bookNumber: 1,
-    pageNumber: 1,
-    rangeStart: 1,
-    rangeEnd: 100,
-    label: 'Book 1 · Page 1',
-  });
-  assert.deepEqual(getBookInfo(100), {
-    bookNumber: 1,
-    pageNumber: 100,
-    rangeStart: 1,
-    rangeEnd: 100,
-    label: 'Book 1 · Page 100',
-  });
-  assert.deepEqual(getBookInfo(101), {
-    bookNumber: 2,
-    pageNumber: 1,
-    rangeStart: 101,
-    rangeEnd: 200,
-    label: 'Book 2 · Page 1',
-  });
-  assert.deepEqual(getBookInfo(3400), {
-    bookNumber: 34,
-    pageNumber: 100,
-    rangeStart: 3301,
-    rangeEnd: 3400,
-    label: 'Book 34 · Page 100',
-  });
-  assert.deepEqual(getBookInfo(3462), {
-    bookNumber: 35,
-    pageNumber: 62,
-    rangeStart: 3401,
-    rangeEnd: 3500,
-    label: 'Book 35 · Page 62',
-  });
-});
-
 test('getNextSerialNumber returns highest serial + 1', () => {
   assert.equal(getNextSerialNumber(sampleRecords), 3463);
   assert.equal(getNextSerialNumber([]), 3463);
@@ -108,16 +68,6 @@ test('searchRecords finds by name, phone (normalized), or serial number', () => 
 
   assert.equal(searchRecords(sampleRecords, '3462').length, 1);
   assert.equal(searchRecords(sampleRecords, 'notfound').length, 0);
-});
-
-test('summarizeBooks groups entries by 100-page book', () => {
-  const summary = summarizeBooks(sampleRecords);
-  assert.equal(summary.length, 2);
-  assert.equal(summary[0].bookNumber, 35);
-  assert.equal(summary[0].entryCount, 2);
-  assert.equal(summary[0].highestSerialInBook, 3462);
-  assert.equal(summary[1].bookNumber, 34);
-  assert.equal(summary[1].entryCount, 1);
 });
 
 test('validateRecordInput enforces required fields and prevents duplicates', () => {
@@ -152,8 +102,8 @@ test('formatPhoneDisplay formats Indian 10-digit numbers cleanly', () => {
 
 test('recordsToCsv and normalizeImportedRecords round-trip cleanly', () => {
   const csv = recordsToCsv(sampleRecords);
-  assert.ok(csv.includes('Serial Number,Book,Page,Name'));
-  assert.ok(csv.includes('3462,35,62,Rekha Joshi'));
+  assert.ok(csv.includes('Serial Number,Name'));
+  assert.ok(csv.includes('3462,Rekha Joshi'));
 
   const imported = normalizeImportedRecords([
     ...sampleRecords,
@@ -162,4 +112,9 @@ test('recordsToCsv and normalizeImportedRecords round-trip cleanly', () => {
   ]);
   assert.equal(imported.length, 3);
   assert.equal(imported[0].serialNumber, 3462);
+});
+
+test('Serial numbers continue without resetting after 3500', () => {
+  assert.equal(getNextSerialNumber([{ ...sampleRecords[0], serialNumber: 3500 }]), 3501);
+  assert.deepEqual(searchRecords(sampleRecords, '#3462').map(r => r.serialNumber), [3462]);
 });

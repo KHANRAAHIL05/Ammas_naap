@@ -1,6 +1,4 @@
 import type {
-  BookInfo,
-  BookSummary,
   CustomerRecord,
   GarmentType,
   Measurements,
@@ -8,7 +6,6 @@ import type {
   ValidationResult,
 } from '../types/ledger';
 
-export const PAGES_PER_BOOK = 100;
 export const DEFAULT_LATEST_SERIAL = 3462;
 export const STORAGE_KEY = 'silai_book_records_v1';
 
@@ -67,36 +64,6 @@ export const MEASUREMENT_FIELDS: MeasurementFieldMeta[] = [
   { key: 'blouseWaist', label: 'Blouse Waist', shortLabel: 'Bl. Waist', placeholder: '32', group: 'blouse' },
 ];
 
-/**
- * Each physical ledger book holds exactly 100 pages.
- * Serial 1..100 => Book 1, Page 1..100
- * Serial 3401..3500 => Book 35, Page 1..100
- * Serial 3462 => Book 35, Page 62
- */
-export function getBookInfo(serialNumber: number): BookInfo {
-  const safeSerial = Number.isFinite(serialNumber) && serialNumber >= 1 ? Math.floor(serialNumber) : 1;
-  const bookNumber = Math.floor((safeSerial - 1) / PAGES_PER_BOOK) + 1;
-  const pageNumber = ((safeSerial - 1) % PAGES_PER_BOOK) + 1;
-  const rangeStart = (bookNumber - 1) * PAGES_PER_BOOK + 1;
-  const rangeEnd = bookNumber * PAGES_PER_BOOK;
-
-  return {
-    bookNumber,
-    pageNumber,
-    rangeStart,
-    rangeEnd,
-    label: `Book ${bookNumber} · Page ${pageNumber}`,
-  };
-}
-
-export function getBookRange(bookNumber: number): { rangeStart: number; rangeEnd: number } {
-  const safeBook = Number.isFinite(bookNumber) && bookNumber >= 1 ? Math.floor(bookNumber) : 1;
-  return {
-    rangeStart: (safeBook - 1) * PAGES_PER_BOOK + 1,
-    rangeEnd: safeBook * PAGES_PER_BOOK,
-  };
-}
-
 export function getNextSerialNumber(records: CustomerRecord[]): number {
   if (records.length === 0) {
     return DEFAULT_LATEST_SERIAL + 1;
@@ -152,7 +119,6 @@ export function parseMeasurementValue(raw: string): string {
 export function searchRecords(
   records: CustomerRecord[],
   query: string,
-  bookFilter: number | 'all' = 'all',
   statusFilter: OrderStatus | 'all' = 'all',
 ): CustomerRecord[] {
   const trimmed = query.trim().toLowerCase();
@@ -161,10 +127,6 @@ export function searchRecords(
 
   return records
     .filter((record) => {
-      if (bookFilter !== 'all') {
-        const info = getBookInfo(record.serialNumber);
-        if (info.bookNumber !== bookFilter) return false;
-      }
       if (statusFilter !== 'all' && record.status !== statusFilter) {
         return false;
       }
@@ -192,34 +154,6 @@ export function searchRecords(
       return false;
     })
     .sort((a, b) => b.serialNumber - a.serialNumber);
-}
-
-export function summarizeBooks(records: CustomerRecord[]): BookSummary[] {
-  const map = new Map<number, CustomerRecord[]>();
-  for (const record of records) {
-    const info = getBookInfo(record.serialNumber);
-    const list = map.get(info.bookNumber) ?? [];
-    list.push(record);
-    map.set(info.bookNumber, list);
-  }
-
-  return Array.from(map.entries())
-    .map(([bookNumber, items]) => {
-      const { rangeStart, rangeEnd } = getBookRange(bookNumber);
-      const serials = items.map((i) => i.serialNumber);
-      const highestSerialInBook = Math.max(...serials);
-      const lowestSerialInBook = Math.min(...serials);
-      return {
-        bookNumber,
-        rangeStart,
-        rangeEnd,
-        entryCount: items.length,
-        highestSerialInBook,
-        lowestSerialInBook,
-        fillPercent: Math.min(100, Math.round((items.length / PAGES_PER_BOOK) * 100)),
-      };
-    })
-    .sort((a, b) => b.bookNumber - a.bookNumber);
 }
 
 export function validateRecordInput(
@@ -284,8 +218,6 @@ function csvEscape(value: string | number | undefined): string {
 export function recordsToCsv(records: CustomerRecord[]): string {
   const headers = [
     'Serial Number',
-    'Book',
-    'Page',
     'Name',
     'Phone',
     'Garment Type',
@@ -298,11 +230,8 @@ export function recordsToCsv(records: CustomerRecord[]): string {
   const rows = [...records]
     .sort((a, b) => a.serialNumber - b.serialNumber)
     .map((r) => {
-      const info = getBookInfo(r.serialNumber);
       return [
         r.serialNumber,
-        info.bookNumber,
-        info.pageNumber,
         r.name,
         r.phone,
         r.garmentType,
@@ -372,13 +301,12 @@ export function normalizeImportedRecords(rawData: unknown): CustomerRecord[] {
 
 export function buildGptHandoffPrompt(records: CustomerRecord[]): string {
   const latest = getHighestSerialNumber(records);
-  const latestInfo = getBookInfo(latest);
 
   return `You are helping me extend my existing family business web app called "Amma's Naap".
 Context:
 - We run a family Indian women's attire & tailoring business.
-- We maintain physical 100-page measurement register books numbered continuously from serial #1 onward.
-- Currently around serial #${latest} (${latestInfo.label}) with ${records.length} digital records saved right now.
+- Each customer entry has a unique positive serial number.
+- Currently around serial #${latest} with ${records.length} digital records saved right now.
 - Primary user is my mother on a mobile phone, so every screen MUST stay super simple, high-contrast, thumb-friendly (44-48px+ touch targets), with a fixed 4-tab bottom navigation bar.
 - Storage constraint: NO login, NO database, local-only browser persistence using localStorage key "${STORAGE_KEY}".
 
@@ -387,12 +315,6 @@ Tech Stack & Architecture:
 - Fonts: Fraunces (display/brand), Plus Jakarta Sans (UI/body), IBM Plex Mono (tabular serials, phones, measurements).
 - Colors: Soft cotton-sage mist canvas (#F6F9F7), crisp white surfaces (#FFFFFF), calm peacock teal-sage accent (#2E6F65), high-contrast ink (#1C2B27).
 - Backend proxy: Express (server.ts) exposing POST /api/scan, which accepts a base64 image + mimeType and calls Gemini Vision (@google/genai Interactions API) to extract handwritten customer info and measurements as structured JSON to auto-fill the form.
-
-Core Book Calculation Formula:
-- PAGES_PER_BOOK = 100
-- bookNumber = Math.floor((serialNumber - 1) / 100) + 1
-- pageNumber = ((serialNumber - 1) % 100) + 1
-- Example: serial #3462 => Book 35, Page 62.
 
 Data Schema (TypeScript):
 interface CustomerRecord {
@@ -420,22 +342,22 @@ interface CustomerRecord {
 
 Key File Structure:
 - src/types/ledger.ts (Data interfaces & types)
-- src/utils/ledgerMath.ts (Pure book math, multi-field search across name/phone/serial, validation, CSV/JSON export & import)
+- src/utils/ledgerMath.ts (Serial numbering, multi-field search across name/phone/serial, validation, CSV/JSON export & import)
 - src/utils/ledgerMath.test.ts (node:test unit tests)
 - src/hooks/useLedgerStore.ts (localStorage CRUD state hook)
 - src/components/TopBar.tsx & BottomNav.tsx (Navigation chrome)
-- src/components/RecordsView.tsx (Search by name/phone/serial #, filter by book/status)
+- src/components/RecordsView.tsx (Search by name/phone/serial #, filter by status)
 - src/components/RecordDetailSheet.tsx (Full sheet with Call/WhatsApp buttons, edit/delete)
 - src/components/EntryFormView.tsx (Manual add/edit form + scan pre-fill banner)
 - src/components/CameraScanView.tsx (Live MediaDevices camera viewfinder, native camera/gallery fallback, auto-parse via POST /api/scan, plus offline text paste parser)
 - src/utils/measurementParser.ts (Offline regex parser for copied OCR text & Hinglish abbreviations)
-- src/components/BooksView.tsx (100-page interactive book grid, JSON/CSV backup & restore, GPT Handoff)
+- src/components/SettingsView.tsx (JSON/CSV backup & restore, GPT Handoff)
 
 Existing Features Already Working:
 1. Search by ANY one of customer name, phone digits (ignores spaces/+91), or serial number (#3462 or 3462).
 2. Add, edit, and delete records with automatic next serial suggestion and duplicate serial blocking.
 3. Live rear-camera viewfinder (getUserMedia) + native photo/gallery capture with automatic parsing via /api/scan and offline text parsing to pre-fill the form.
-4. Interactive 100-page book grid per book (tap filled page to view, empty page to create).
+4. Settings with themes and backup tools.
 5. One-tap Call & WhatsApp buttons on each customer record.
 6. Local JSON backup/restore and Excel-ready CSV export.
 

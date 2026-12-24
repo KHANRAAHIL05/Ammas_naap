@@ -3,7 +3,6 @@ import { MessageCircle, Pencil, Phone, Trash2, X } from 'lucide-react';
 import type { CustomerRecord } from '../types/ledger';
 import {
   formatPhoneDisplay,
-  getBookInfo,
   MEASUREMENT_FIELDS,
   normalizeDigits,
   toWhatsAppNumber,
@@ -40,7 +39,6 @@ export function RecordDetailSheet({
     return <dialog ref={dialogRef} className="hidden" aria-hidden="true" />;
   }
 
-  const bookInfo = getBookInfo(record.serialNumber);
   const phoneDigits = normalizeDigits(record.phone);
   const waNumber = toWhatsAppNumber(record.phone);
   const updatedDate = new Date(record.updatedAt).toLocaleDateString('en-IN', {
@@ -87,8 +85,6 @@ export function RecordDetailSheet({
               <span className="font-mono text-[15px] font-semibold text-accent tabular-nums">
                 #{record.serialNumber}
               </span>
-              <span aria-hidden="true">·</span>
-              <span>{bookInfo.label}</span>
               <span aria-hidden="true">·</span>
               <span className="font-semibold text-ink">{record.status}</span>
             </div>

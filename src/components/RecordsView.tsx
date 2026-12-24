@@ -5,11 +5,9 @@ import type { AppThemeId } from '../utils/themes';
 import { ThemePicker } from './ThemePicker';
 import {
   formatPhoneDisplay,
-  getBookInfo,
   getHighestSerialNumber,
   ORDER_STATUSES,
   searchRecords,
-  summarizeBooks,
 } from '../utils/ledgerMath';
 
 interface RecordsViewProps {
@@ -51,17 +49,14 @@ export function RecordsView({
   onOpenScan,
 }: RecordsViewProps) {
   const [query, setQuery] = useState('');
-  const [bookFilter, setBookFilter] = useState<number | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'all'>('all');
   const [showThemePicker, setShowThemePicker] = useState(false);
 
-  const bookSummaries = useMemo(() => summarizeBooks(records), [records]);
   const highestSerial = useMemo(() => getHighestSerialNumber(records), [records]);
-  const latestBookInfo = useMemo(() => getBookInfo(highestSerial), [highestSerial]);
 
   const filtered = useMemo(
-    () => searchRecords(records, query, bookFilter, statusFilter),
-    [records, query, bookFilter, statusFilter],
+    () => searchRecords(records, query, statusFilter),
+    [records, query, statusFilter],
   );
 
   // If user searches a pure serial number that doesn't exist yet, offer 1-tap creation
@@ -74,7 +69,7 @@ export function RecordsView({
     return exists ? null : num;
   }, [query, records]);
 
-  const hasActiveFilters = query.trim().length > 0 || bookFilter !== 'all' || statusFilter !== 'all';
+  const hasActiveFilters = query.trim().length > 0 || statusFilter !== 'all';
 
   return (
     <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-6 pb-8">
@@ -92,15 +87,11 @@ export function RecordsView({
                   <strong className="font-mono font-semibold text-ink tabular-nums">#{highestSerial}</strong>
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>{latestBookInfo.label}</span>
-                <span aria-hidden="true">·</span>
                 <span className="tabular-nums">{records.length} {records.length === 1 ? 'record' : 'records'} saved</span>
               </>
             ) : (
               <>
                 <span className="tabular-nums">0 records saved</span>
-                <span aria-hidden="true">·</span>
-                <span>Ready for Book 35</span>
               </>
             )}
           </p>
@@ -187,35 +178,7 @@ export function RecordsView({
         </div>
       </div>
 
-      {/* Functional interactive filter controls (Book & Status) */}
       <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
-          <button
-            type="button"
-            onClick={() => setBookFilter('all')}
-            className={`min-h-[38px] rounded-lg px-3.5 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-              bookFilter === 'all'
-                ? 'bg-ink text-paper'
-                : 'bg-surface-muted text-ink-muted hover:text-ink'
-            }`}
-          >
-            All Books
-          </button>
-          {bookSummaries.map((b) => (
-            <button
-              key={b.bookNumber}
-              type="button"
-              onClick={() => setBookFilter(b.bookNumber)}
-              className={`min-h-[38px] rounded-lg px-3.5 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                bookFilter === b.bookNumber
-                  ? 'bg-accent text-accent-fg'
-                  : 'bg-surface-muted text-ink-muted hover:text-ink'
-              }`}
-            >
-              Book {b.bookNumber}
-            </button>
-          ))}
-        </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <label htmlFor="status-filter" className="text-xs font-medium text-ink-muted whitespace-nowrap">
@@ -248,7 +211,6 @@ export function RecordsView({
             type="button"
             onClick={() => {
               setQuery('');
-              setBookFilter('all');
               setStatusFilter('all');
             }}
             className="min-h-[36px] text-sm font-medium text-accent hover:underline cursor-pointer"
@@ -265,7 +227,6 @@ export function RecordsView({
           className="mt-5 grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3"
         >
           {filtered.map((record) => {
-            const book = getBookInfo(record.serialNumber);
             const statusColor = STATUS_TEXT_COLOR[record.status];
             return (
               <button
@@ -280,8 +241,6 @@ export function RecordsView({
                       <span className="font-mono text-[14px] font-semibold text-accent tabular-nums">
                         #{record.serialNumber}
                       </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">Book {book.bookNumber}, P.{book.pageNumber}</span>
                     </span>
                     <span className={`font-semibold whitespace-nowrap ${statusColor}`}>
                       {record.status}
@@ -320,7 +279,7 @@ export function RecordsView({
           </h2>
           <p className="mx-auto mt-2 max-w-sm text-sm text-ink-muted">
             {records.length === 0
-              ? 'Start adding measurements manually or scan a page from your register book.'
+              ? 'Start adding measurements manually or scan a measurement sheet.'
               : `No saved customer matched "${query || 'the selected filter'}". Check the spelling, phone digits, or serial number.`}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -329,7 +288,6 @@ export function RecordsView({
                 type="button"
                 onClick={() => {
                   setQuery('');
-                  setBookFilter('all');
                   setStatusFilter('all');
                 }}
                 className="min-h-[46px] rounded-xl border border-line-strong bg-surface px-5 text-sm font-medium text-ink hover:bg-surface-muted cursor-pointer"

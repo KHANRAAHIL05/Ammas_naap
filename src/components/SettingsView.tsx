@@ -1,8 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import {
   Check,
-  ChevronLeft,
-  ChevronRight,
   Copy,
   Download,
   FileSpreadsheet,
@@ -15,64 +13,35 @@ import { triggerFileDownload } from '../utils/imageHelper';
 import { ThemePicker } from './ThemePicker';
 import {
   buildGptHandoffPrompt,
-  getBookInfo,
-  getBookRange,
   getHighestSerialNumber,
   normalizeImportedRecords,
-  PAGES_PER_BOOK,
   recordsToCsv,
-  summarizeBooks,
 } from '../utils/ledgerMath';
 
-interface BooksViewProps {
+interface SettingsViewProps {
   records: CustomerRecord[];
   currentTheme: AppThemeId;
   onSelectTheme: (theme: AppThemeId) => void;
-  onSelectRecord: (record: CustomerRecord) => void;
-  onStartNewWithSerial: (serial: number) => void;
   onImportRecords: (incoming: CustomerRecord[], mode: 'merge' | 'replace') => void;
   onClearAll: () => void;
   onNotify: (message: string) => void;
 }
 
-export function BooksView({
+export function SettingsView({
   records,
   currentTheme,
   onSelectTheme,
-  onSelectRecord,
-  onStartNewWithSerial,
   onImportRecords,
   onClearAll,
   onNotify,
-}: BooksViewProps) {
+}: SettingsViewProps) {
   const highestSerial = useMemo(() => getHighestSerialNumber(records), [records]);
-  const defaultBook = useMemo(() => getBookInfo(highestSerial).bookNumber, [highestSerial]);
-  const [selectedBook, setSelectedBook] = useState<number>(defaultBook);
 
   const importInputRef = useRef<HTMLInputElement>(null);
   const [pendingImport, setPendingImport] = useState<CustomerRecord[] | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [showPromptText, setShowPromptText] = useState(false);
-
-  const summaries = useMemo(() => summarizeBooks(records), [records]);
-  const { rangeStart, rangeEnd } = useMemo(() => getBookRange(selectedBook), [selectedBook]);
-
-  const recordsBySerial = useMemo(() => {
-    const map = new Map<number, CustomerRecord>();
-    for (const r of records) {
-      map.set(r.serialNumber, r);
-    }
-    return map;
-  }, [records]);
-
-  const filledInSelectedBook = useMemo(() => {
-    let count = 0;
-    for (let s = rangeStart; s <= rangeEnd; s += 1) {
-      if (recordsBySerial.has(s)) count += 1;
-    }
-    return count;
-  }, [rangeStart, rangeEnd, recordsBySerial]);
 
   const gptPrompt = useMemo(() => buildGptHandoffPrompt(records), [records]);
 
@@ -128,120 +97,20 @@ export function BooksView({
   };
 
   return (
-    <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-6 pb-10 space-y-8">
+    <section className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 pt-6 pb-10 space-y-8">
       <div>
         <h1 className="font-display text-[30px] sm:text-[36px] font-semibold tracking-tight text-ink">
-          Books &amp; Tally
+          Settings
         </h1>
         <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
-          <span>100 pages per register book</span>
-          <span aria-hidden="true">·</span>
-          <span className="tabular-nums">Currently at #{highestSerial} (Book {defaultBook})</span>
+          <span className="tabular-nums">Currently at #{highestSerial}</span>
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">{records.length} digital entries</span>
         </p>
       </div>
 
-      {/* Main 2-column layout on desktop */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-        {/* Left: Interactive 100-page Book Grid */}
-        <div className="lg:col-span-7 rounded-2xl border border-line bg-surface p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-[22px] font-semibold text-ink">
-                Book {selectedBook}
-              </h2>
-              <p className="mt-0.5 text-sm text-ink-muted tabular-nums">
-                Serials #{rangeStart}–#{rangeEnd} · {filledInSelectedBook} of {PAGES_PER_BOOK} digitized
-              </p>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-label="Previous book"
-                disabled={selectedBook <= 1}
-                onClick={() => setSelectedBook((b) => Math.max(1, b - 1))}
-                className="flex h-[44px] w-[44px] items-center justify-center rounded-xl border border-line bg-surface text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer"
-              >
-                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Next book"
-                onClick={() => setSelectedBook((b) => b + 1)}
-                className="flex h-[44px] w-[44px] items-center justify-center rounded-xl border border-line bg-surface text-ink hover:bg-surface-muted cursor-pointer"
-              >
-                <ChevronRight className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          {/* Saved book quick-switch */}
-          {summaries.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-1.5">
-              {summaries.map((b) => (
-                <button
-                  key={b.bookNumber}
-                  type="button"
-                  onClick={() => setSelectedBook(b.bookNumber)}
-                  className={`min-h-[36px] rounded-lg px-3 text-xs font-medium transition-colors cursor-pointer ${
-                    selectedBook === b.bookNumber
-                      ? 'bg-accent text-accent-fg'
-                      : 'bg-surface-muted text-ink-muted hover:text-ink'
-                  }`}
-                >
-                  Book {b.bookNumber} ({b.entryCount})
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* 100-page grid */}
-          <div
-            data-testid="book-page-grid"
-            className="mt-5 grid grid-cols-5 gap-1.5 sm:grid-cols-10"
-          >
-            {Array.from({ length: PAGES_PER_BOOK }, (_, idx) => {
-              const pageNum = idx + 1;
-              const serial = rangeStart + idx;
-              const record = recordsBySerial.get(serial);
-              return (
-                <button
-                  key={serial}
-                  type="button"
-                  title={record ? `#${serial} — ${record.name}` : `Add entry #${serial}`}
-                  aria-label={
-                    record
-                      ? `Serial ${serial}, ${record.name}`
-                      : `Empty page ${pageNum}, serial ${serial}. Tap to add entry.`
-                  }
-                  onClick={() => {
-                    if (record) {
-                      onSelectRecord(record);
-                    } else {
-                      onStartNewWithSerial(serial);
-                    }
-                  }}
-                  className={`flex h-[42px] sm:h-[38px] items-center justify-center rounded-lg font-mono text-xs font-medium tabular-nums transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                    record
-                      ? 'bg-accent text-accent-fg hover:bg-accent-dark'
-                      : 'border border-line bg-paper text-ink-muted hover:border-accent/50 hover:text-accent'
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              );
-            })}
-          </div>
-
-          <p className="mt-4 text-xs text-ink-soft">
-            Filled teal-sage pages open the saved customer. Tap any blank page number to enter that serial number right away.
-          </p>
-        </div>
-
-        {/* Right: Theme, Backup & ChatGPT Expansion Tools */}
-        <div className="lg:col-span-5 space-y-6">
+        <div className="lg:col-span-12 space-y-6">
           {/* App Theme card */}
           <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
             <h2 className="font-display text-lg font-semibold text-ink">
