@@ -51,7 +51,7 @@ function Bill({person,back}:{person:Contact;back:()=>void}) {
   const edit=(i:number, data:Partial<Extra>)=>setExtras(old=>old.map((x,j)=>j===i?{...x,...data}:x));
   return <section className="mx-auto max-w-5xl px-4 py-4">
     <button onClick={back} className="flex min-h-[46px] items-center gap-2 font-semibold text-accent"><ArrowLeft size={18}/>Contacts</button>
-    <h1 className="mb-4 font-display text-3xl font-semibold">Make bill</h1>
+    <h1 className="mb-4 font-display text-3xl font-semibold">NaapKhata</h1>
     <div className="grid items-start gap-4 md:grid-cols-2">
       <div className={box+' space-y-5'}>
         <h2 className="break-words text-xl font-semibold">{person.name} <span className="font-mono text-base text-accent">#{person.serialNumber}</span></h2>
@@ -73,7 +73,7 @@ function Bill({person,back}:{person:Contact;back:()=>void}) {
         </div>)}
         <button className={button+' w-full border border-line-strong text-accent'} onClick={()=>setExtras([...extras,{label:'',price:''}])}><Plus size={19}/>Add extra</button>
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-tint p-4 font-bold text-accent-tint-text" aria-live="polite">
-          Total before tax <span className="font-mono text-xl">{bill?rupees(bill.total):'—'}</span>
+          Total <span className="font-mono text-xl">{bill?rupees(bill.total):'—'}</span>
         </div>
       </div>
       <div className={box+' space-y-4'}>

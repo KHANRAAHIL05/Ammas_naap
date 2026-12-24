@@ -37,13 +37,13 @@ export function makeBill(person:Contact, fee:string, extras:Extra[], date:string
   const total = base + lines.reduce((sum,x)=>sum+paise(x.price),0);
   const message = [
     "Khan’s Dazzle Boutique",
-    'Stitching bill · '+date,
+    date,
     [person.name.trim(),'#'+person.serialNumber].filter(Boolean).join(' · '),
     '',
     'Stitching: '+rupees(base),
     ...lines.map(x=>x.label.trim()+': '+rupees(paise(x.price))),
     '',
-    'Total before tax: '+rupees(total),
+    'Total: '+rupees(total),
     'Thank you!',
   ].join('\n');
   return {total,message};

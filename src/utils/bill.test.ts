@@ -15,6 +15,9 @@ test('bill requires stitching and skips unused extras',()=>{
   assert.equal(makeBill(person,'40',[{label:'Lining',price:''}],'Today'),null);
   const result=makeBill(person,'500.10',[{label:'',price:''},{label:'Lining',price:'80.20'},{label:'Lace',price:'20'}],'Today')!;
   assert.equal(result.total,60030);
+  assert.ok(result.message.includes("Total: ₹600.30"));
+  assert.doesNotMatch(result.message, /before tax|stitching bill/i);
+  assert.ok(result.message.includes("Today"));
   assert.ok(result.message.includes('600.30') && !result.message.includes('private'));
 });
 test('WhatsApp phone formatting',()=>{
