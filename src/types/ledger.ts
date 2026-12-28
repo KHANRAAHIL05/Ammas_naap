@@ -1,4 +1,4 @@
-export type AppTab = 'records' | 'orders' | 'new' | 'scan' | 'settings' | 'contacts';
+export type AppTab = 'directory' | 'calendar' | 'employees' | 'more' | 'records' | 'orders' | 'new' | 'scan' | 'settings' | 'contacts';
 
 export type GarmentType =
   | ''
@@ -79,6 +79,11 @@ export interface CustomerRecord {
 
 
 export interface ScanExtractedData {
+  alternatePhone?: string;
+  garmentCount?: number;
+  acceptedOn?: string;
+  deliveryOn?: string;
+  deliveryTime?: string;
   serialNumber?: number | null;
   name?: string;
   phone?: string;

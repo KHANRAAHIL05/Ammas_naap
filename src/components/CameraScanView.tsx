@@ -1,4 +1,3 @@
-import {fullLabel} from '../utils/ledgerMath';
 import { authorizedFetch } from '../auth';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -15,7 +14,6 @@ import {
 } from 'lucide-react';
 import type { ScanExtractedData } from '../types/ledger';
 import { compressImageFile } from '../utils/imageHelper';
-import { MEASUREMENT_FIELDS } from '../utils/ledgerMath';
 import { parseMeasurementText } from '../utils/measurementParser';
 
 interface CameraScanViewProps {
@@ -37,7 +35,7 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
   const [imagePayload, setImagePayload] = useState<{ base64: string; mimeType: string } | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [scanResult, setScanResult] = useState<ScanExtractedData | null>(null);
+  const scanId=useRef(0);
 
   const [showTextPaste, setShowTextPaste] = useState(false);
   const [pastedText, setPastedText] = useState('');
@@ -55,6 +53,7 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
 
   useEffect(() => {
     return () => {
+      scanId.current++;
       stopCameraStream();
     };
   }, [stopCameraStream]);
@@ -62,7 +61,7 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
   const runServerScan = useCallback(async (payload: { base64: string; mimeType: string }) => {
     setIsScanning(true);
     setErrorMessage(null);
-    setScanResult(null);
+    const ticket=++scanId.current;
 
     try {
       const response = await authorizedFetch('/api/scan', {
@@ -83,15 +82,16 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
         throw new Error('No measurement details could be read from this image.');
       }
 
-      setScanResult(body.data as ScanExtractedData);
+      if(ticket===scanId.current)onApplyScanToForm(body.data as ScanExtractedData);
     } catch (err) {
+      if(ticket!==scanId.current)return;
       setErrorMessage(
         err instanceof Error ? err.message : 'Unable to reach scan service. Please check your connection.',
       );
     } finally {
-      setIsScanning(false);
+      if(ticket===scanId.current)setIsScanning(false);
     }
-  }, []);
+  }, [onApplyScanToForm]);
 
   const startLiveCamera = async (requestedFacing: 'environment' | 'user' = facingMode) => {
     setErrorMessage(null);
@@ -118,7 +118,7 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
       setFacingMode(requestedFacing);
       setPreviewUrl(null);
       setImagePayload(null);
-      setScanResult(null);
+      scanId.current++;
       setIsLiveCameraOpen(true);
 
       // Attach stream once the <video> mounts
@@ -179,10 +179,11 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
 
     stopCameraStream();
     setErrorMessage(null);
-    setScanResult(null);
-
+    const selected=++scanId.current;
+    setIsScanning(false);
     try {
       const compressed = await compressImageFile(file);
+      if(selected!==scanId.current)return;
       const payload = { base64: compressed.base64, mimeType: compressed.mimeType };
       setPreviewUrl(compressed.dataUrl);
       setImagePayload(payload);
@@ -202,20 +203,17 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
     }
     setErrorMessage(null);
     const parsed = parseMeasurementText(pastedText);
-    setScanResult(parsed);
+    onApplyScanToForm(parsed);
   };
 
   const handleReset = () => {
     stopCameraStream();
     setPreviewUrl(null);
     setImagePayload(null);
-    setScanResult(null);
+    scanId.current++;
+    setIsScanning(false);
     setErrorMessage(null);
   };
-
-  const detectedMeasurements = scanResult
-    ? MEASUREMENT_FIELDS.filter((f) => Boolean(scanResult.measurements?.[f.key]?.trim()))
-    : [];
 
   return (
     <section className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pt-6 pb-10">
@@ -234,7 +232,7 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
           onClick={onBackToRecords}
           className="self-start sm:self-auto min-h-[40px] text-sm font-medium text-accent hover:underline cursor-pointer"
         >
-          Back to Records
+          Back to Customer
         </button>
       </div>
 
@@ -384,7 +382,7 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
       )}
 
       {/* Captured Photo & Parsed Result View */}
-      {!isLiveCameraOpen && (previewUrl || scanResult) && (
+      {!isLiveCameraOpen && previewUrl && (
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Left: Photo preview & actions */}
           {previewUrl && (
@@ -438,17 +436,8 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
           >
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-lg font-semibold text-ink">
-                Parsed Measurements
+                Scan progress
               </h2>
-              {!previewUrl && scanResult && (
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="text-xs font-medium text-accent hover:underline cursor-pointer"
-                >
-                  Clear
-                </button>
-              )}
             </div>
 
             {errorMessage && (
@@ -471,87 +460,12 @@ export function CameraScanView({ onApplyScanToForm, onBackToRecords }: CameraSca
               </div>
             )}
 
-            {!isScanning && !scanResult && !errorMessage && (
+            {!isScanning && !errorMessage && (
               <p className="mt-4 text-sm leading-relaxed text-ink-muted">
                 Tap <strong>Read Again</strong> or paste OCR text below to pull customer info and sizes into the form.
               </p>
             )}
 
-            {!isScanning && scanResult && (
-              <div className="mt-4 flex flex-1 flex-col justify-between gap-5">
-                <div className="space-y-4">
-                  <dl className="grid grid-cols-2 gap-3 text-sm">
-                    <div className="rounded-xl bg-paper px-3 py-2">
-                      <dt className="text-xs text-ink-soft">Serial #</dt>
-                      <dd className="mt-0.5 font-mono font-semibold text-ink tabular-nums">
-                        {scanResult.serialNumber ?? '—'}
-                      </dd>
-                    </div>
-                    <div className="rounded-xl bg-paper px-3 py-2">
-                      <dt className="text-xs text-ink-soft">Garment</dt>
-                      <dd className="mt-0.5 font-medium text-ink truncate">
-                        {scanResult.garmentType || '—'}
-                      </dd>
-                    </div>
-                    <div className="rounded-xl bg-paper px-3 py-2 col-span-2 sm:col-span-1">
-                      <dt className="text-xs text-ink-soft">Name</dt>
-                      <dd className="mt-0.5 font-medium text-ink">
-                        {scanResult.name || '—'}
-                      </dd>
-                    </div>
-                    <div className="rounded-xl bg-paper px-3 py-2 col-span-2 sm:col-span-1">
-                      <dt className="text-xs text-ink-soft">Phone</dt>
-                      <dd className="mt-0.5 font-mono font-medium text-ink tabular-nums">
-                        {scanResult.phone || '—'}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  {detectedMeasurements.length > 0 && (
-                    <div>
-                      <p className="text-xs font-semibold text-ink-muted pb-1.5 border-b border-line">
-                        Found {detectedMeasurements.length} measurements
-                      </p>
-                      <dl className="mt-2.5 grid grid-cols-2 gap-2 text-sm">
-                        {detectedMeasurements.map((field) => (
-                          <div
-                            key={field.key}
-                            className="flex items-center justify-between rounded-lg bg-paper px-3 py-2"
-                          >
-                            <dt className="text-sm text-ink-muted break-words pr-2">{fullLabel(field)}</dt>
-                            <dd className="font-mono font-semibold text-ink tabular-nums">
-                              {scanResult.measurements[field.key]}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </div>
-                  )}
-
-                  {scanResult.notes && (
-                    <p className="rounded-xl bg-paper px-3 py-2.5 text-sm text-ink">
-                      <span className="font-medium text-ink-muted">Notes: </span>
-                      {scanResult.notes}
-                    </p>
-                  )}
-
-                  {scanResult.confidenceNote && (
-                    <p className="text-xs text-accent bg-accent-tint rounded-xl px-3 py-2">
-                      {scanResult.confidenceNote}
-                    </p>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => onApplyScanToForm(scanResult)}
-                  className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-ink px-5 text-[15px] font-semibold text-paper transition-colors hover:opacity-90 cursor-pointer"
-                >
-                  <span>Pre-fill Into Form &amp; Review</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            )}
           </div>
         </div>
       )}

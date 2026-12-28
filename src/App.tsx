@@ -1,3 +1,5 @@
+import { EmployeesView,CustomerList } from './components/EmployeesView';
+import { ChevronRight,ClipboardList,Settings,BookUser,CalendarDays } from 'lucide-react';
 import { OrdersView } from './components/OrdersView';
 import { ContactsView } from './components/ContactsView';
 import { auth } from './auth';
@@ -7,7 +9,7 @@ import { SettingsView } from './components/SettingsView';
 import { CameraScanView } from './components/CameraScanView';
 import { EntryFormView } from './components/EntryFormView';
 import { RecordDetailSheet } from './components/RecordDetailSheet';
-import { RecordsView } from './components/RecordsView';
+import { CustomerHome } from './components/CustomerHome';
 import { TopBar } from './components/TopBar';
 import { useLedgerStore } from './hooks/useLedgerStore';
 import type { AppTab, CustomerRecord, ScanExtractedData } from './types/ledger';
@@ -22,7 +24,7 @@ export default function App() {
     deleteRecord,
   } = useLedgerStore();
 
-  const [activeTab, setActiveTab] = useState<AppTab>('records');
+  const [activeTab, setActiveTab] = useState<AppTab>('employees');
   const returnTab = useRef<AppTab>('records');
   const [selectedRecord, setSelectedRecord] = useState<CustomerRecord | null>(null);
   const [editingRecord, setEditingRecord] = useState<CustomerRecord | null>(null);
@@ -58,7 +60,9 @@ export default function App() {
     };
   }, []);
 
+  const [homeKey,setHomeKey]=useState(0);
   const handleNavigate = useCallback((tab: AppTab) => {
+    if(tab==='employees') setHomeKey(n=>n+1);
     if (tab !== 'new') {
       setEditingRecord(null);
       setScanPrefill(null);
@@ -140,13 +144,26 @@ export default function App() {
       <TopBar
         activeTab={activeTab}
         onNavigate={handleNavigate}
-        onStartNew={() => handleStartNew()}
       />
 
       <main className="flex-1 pb-24 md:pb-12">
         {busy && <div role="status" className="fixed inset-0 z-[110] grid place-items-center bg-black/25"><span className="bg-surface rounded-xl p-5">Syncing…</span></div>}
         {error && <div role="alert" className="fixed top-4 inset-x-4 z-[120] mx-auto max-w-lg bg-surface text-danger border rounded-2xl shadow-lg p-4">{error} <button className="min-h-[44px] px-3 font-bold" onClick={dismiss}>Dismiss</button></div>}
-        {activeTab === 'records' && <div className="mx-auto max-w-6xl px-4 pt-4 flex items-center gap-4 flex-wrap">
+        {activeTab==='employees' && <EmployeesView key={homeKey}/>}
+        {activeTab==='calendar' && <EmployeesView calendarOnly/>}
+        {activeTab==='more' && <section className="mx-auto max-w-xl px-4 py-6 space-y-3">
+          <h1 className="font-display font-semibold text-3xl">More</h1>
+          {([
+            ['directory','Customer list',BookUser],
+            ['calendar','Employee calendar',CalendarDays],
+            ['orders','Orders',ClipboardList],
+            ['settings','Account & settings',Settings]
+          ] as const).map(([tab,label,Icon])=><button key={tab} onClick={()=>handleNavigate(tab)}
+            className="flex w-full items-center gap-3 rounded-2xl bg-surface p-5 border border-line font-semibold">
+            <Icon className="text-accent"/>{label}<ChevronRight className="ml-auto"/>
+          </button>)}
+        </section>}
+        {activeTab === 'directory' && <div className="mx-auto max-w-6xl px-4 pt-4 flex items-center gap-4 flex-wrap">
           <button onClick={refresh} className="min-h-[44px] px-4 border border-line bg-surface rounded-xl font-semibold">Refresh records</button>
           {legacy === null && <p>Check your local backup. Some saved entries could not be read.</p>}
           {localMissing > 0 &&
@@ -154,16 +171,8 @@ export default function App() {
               if (window.confirm('Copy missing serials to Supabase? Matching serials will be skipped. Your local copy will remain.') && await migrate()) showToast('Local records copied.');
             }}>Import {localMissing} local records</button>}
         </div>}
-        {activeTab === 'records' && (
-          <RecordsView
-            records={records}
-            currentTheme={theme}
-            onSelectTheme={handleSelectTheme}
-            onSelectRecord={setSelectedRecord}
-            onStartNewWithSerial={(serial) => handleStartNew(serial)}
-            onOpenScan={() => handleNavigate('scan')}
-          />
-        )}
+        {activeTab==='directory' && <CustomerList records={records} open={setSelectedRecord}/>}
+        {activeTab==='records' && <CustomerHome make={()=>handleNavigate('contacts')} add={()=>handleStartNew()}/>}
 
         {activeTab === 'new' && (
           <EntryFormView
@@ -192,7 +201,7 @@ export default function App() {
             if(ok) showToast('#'+order.serialNumber+(order.status==='Delivered'?' marked delivered':' rescheduled'));
             return ok;
           }} />}
-        {activeTab === 'contacts' && <ContactsView records={records} />}
+        {activeTab === 'contacts' && <ContactsView records={records} backHome={()=>handleNavigate('records')}/>}
         {activeTab === 'settings' && (
           <SettingsView
             records={records}
@@ -206,7 +215,6 @@ export default function App() {
       <BottomNav
         activeTab={activeTab}
         onNavigate={handleNavigate}
-        onStartNew={() => handleStartNew()}
       />
 
       <RecordDetailSheet

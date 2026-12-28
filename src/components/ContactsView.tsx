@@ -1,3 +1,6 @@
+import {authorizedFetch} from '../auth';
+import {displayDate,indiaDay} from '../utils/delivery';
+import type {BillInput} from '../utils/receipt';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, MessageCircle, Phone, Plus, ReceiptText, Search, Trash2 } from 'lucide-react';
 import { findContacts, makeBill, paise, recipient, rupees, type Contact, type Extra } from '../utils/bill';
@@ -8,19 +11,20 @@ const input = 'mt-2 h-[52px] w-full min-w-0 rounded-xl border border-line-strong
 const button = 'flex min-h-[50px] items-center justify-center gap-2 rounded-xl px-4 font-semibold';
 const phones = (c:Contact)=>Array.from(new Set([c.phone,c.alternatePhone].filter((p):p is string=>!!p?.trim())));
 
-export function ContactsView({records}:{records:Contact[]}) {
+export function ContactsView({records,backHome}:{records:Contact[];backHome:()=>void}) {
   const [query,setQuery]=useState('');
   const [selected,setSelected]=useState<Contact|'guest'|null>(null);
   const results=useMemo(()=>findContacts(records,query),[records,query]);
-  if (selected) return <Bill person={selected==='guest'?undefined:selected} back={()=>setSelected(null)}/>;
+  if (selected) return <Bill done={backHome} person={selected==='guest'?undefined:selected} back={()=>setSelected(null)}/>;
   return <section className="mx-auto max-w-3xl px-4 py-6">
+    <button className="min-h-11 flex items-center gap-2 text-accent" onClick={backHome}><ArrowLeft size={18}/>Customer</button>
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="font-display text-3xl font-semibold">Contacts</h1>
+      <h1 className="font-display text-3xl font-semibold">Make Bill</h1>
       <button className={button+' bg-accent text-accent-fg'} onClick={()=>{setSelected('guest');window.scrollTo(0,0);}}>
-        <Plus size={19}/>New bill
+        <Plus size={19}/>Walk-in bill
       </button>
     </div>
-    <p className="mt-2 text-sm text-ink-muted">New bill works without a customer record.</p>
+    <p className="mt-2 text-sm text-ink-muted">Choose a customer or use Walk-in bill without a saved record.</p>
     <div className="relative mt-4">
       <Search size={20} className="absolute left-4 top-4 text-ink-muted"/>
       <input type="search" aria-label="Search contacts" placeholder="Name, phone or serial #" value={query}
@@ -47,20 +51,45 @@ export function ContactsView({records}:{records:Contact[]}) {
   </section>;
 }
 
-function Bill({person,back}:{person?:Contact;back:()=>void}) {
+function Bill({person,back,done}:{person?:Contact;back:()=>void;done:()=>void}) {
   const numbers=person?phones(person):[];
   const [name,setName]=useState('');
   const [number,setNumber]=useState(numbers[0]||'');
   const [fee,setFee]=useState('');
   const [extras,setExtras]=useState<Extra[]>([]);
   const [copied,setCopied]=useState('');
-  const date = new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+  const [day]=useState(()=>indiaDay());
+  const date=displayDate(day);
+  const [pending,setPending]=useState<BillInput|null>(null);
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState('');
+  async function confirm(){
+    if (!pending || saving) return;
+    setSaving(true);setError('');
+    try{
+      const result=await authorizedFetch('/api/ledger',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'confirmBill',bill:pending})});
+      if(!result.ok) throw Error();
+      done();
+    }catch{setError('Could not save this bill. Try confirming again.');setSaving(false)}
+  }
   const bill=makeBill(person ?? {name},fee,extras,date);
   const to=recipient(number);
   const url=bill && to ? 'https://wa.me/'+to+'?text='+encodeURIComponent(bill.message) : '';
   const edit=(i:number, data:Partial<Extra>)=>setExtras(old=>old.map((x,j)=>j===i?{...x,...data}:x));
+  if(pending) return <section className="mx-auto max-w-xl px-4 py-6">
+    <div className={box+' space-y-4'}>
+      <h1 className="font-display text-2xl font-semibold">Did you send this bill?</h1>
+      <p>{pending.name||'Walk-in customer'} · +{pending.phone}</p>
+      <strong className="block font-mono text-xl">{bill&&rupees(bill.total)}</strong>
+      <p>Confirm after tapping Send in WhatsApp to add this bill to history.</p>
+      {error&&<p role="alert" className="text-danger">{error}</p>}
+      <button disabled={saving} className={button+' w-full bg-accent text-accent-fg'} onClick={confirm}>{saving?'Saving…':'Yes, sent'}</button>
+      <button disabled={saving} className={button+' w-full border border-line-strong'} onClick={()=>{setPending(null);setError('')}}>Back to bill</button>
+    </div>
+  </section>;
   return <section className="mx-auto max-w-5xl px-4 py-4">
-    <button onClick={back} className="flex min-h-[46px] items-center gap-2 font-semibold text-accent"><ArrowLeft size={18}/>Contacts</button>
+    <button onClick={back} className="flex min-h-[46px] items-center gap-2 font-semibold text-accent"><ArrowLeft size={18}/>Make Bill</button>
     <h1 className="mb-4 font-display text-3xl font-semibold">{person?'NaapKhata':'New bill'}</h1>
     <div className="grid items-start gap-4 md:grid-cols-2">
       <div className={box+' space-y-5'}>
@@ -111,7 +140,7 @@ function Bill({person,back}:{person?:Contact;back:()=>void}) {
           <input className={input+' font-mono'} value={number} type="tel" onChange={e=>setNumber(e.target.value)} placeholder="+91 …"/>
         </label>
         <p className="text-sm text-ink-muted">{to?'To +'+to+' · Review and tap Send in WhatsApp.':'Enter a 10-digit Indian number or include the country code.'}</p>
-        <a className={button+' w-full bg-[#12614a] text-white aria-disabled:opacity-50'} aria-disabled={!url} href={url||undefined} target="_blank" rel="noopener noreferrer"><MessageCircle size={20}/>Open WhatsApp</a>
+        <a className={button+' w-full bg-[#12614a] text-white aria-disabled:opacity-50'} aria-disabled={!url} href={url||undefined} onClick={()=>{if(url){setPending({id:crypto.randomUUID(),name:person?.name??name,phone:to,serial:person?.serialNumber,date:day,fee,extras});window.scrollTo(0,0)}}} target="_blank" rel="noopener noreferrer"><MessageCircle size={20}/>Open WhatsApp</a>
         {bill && <button className={button+' w-full text-accent'} onClick={async()=>{try{await navigator.clipboard.writeText(bill.message);setCopied(bill.message);}catch{setCopied('error');}}}>{copied===bill.message?'Copied':copied==='error'?'Select the preview to copy':'Copy bill'}</button>}
       </div>
     </div>

@@ -1,3 +1,4 @@
+import {orderError} from './src/utils/delivery.js';
 import calendar from './api/calendar.js';
 import 'dotenv/config';
 import express from 'express';
@@ -69,7 +70,7 @@ Ignore printed headings, the shop phone number, prices and empty dotted lines. O
 Convert fractions like 38 1/2 to decimal "38.5", 38 1/4 to "38.25", 38 3/4 to "38.75".
 Never use a page number as a customer serial number. Ignore crossed-out values. Mark overwritten digits for review in confidenceNote. Leave string fields as empty strings or omit them if they are genuinely not written on the page. NEVER invent or guess numbers that are not visible.`;
 
-      const prompt = systemInstruction + '\nReturn only JSON with keys serialNumber (integer if visible), name, phone, garmentType, notes, confidenceNote, rawText and measurements (object with string values). Use only these measurement keys: ' +
+      const prompt = systemInstruction + '\nReturn only JSON with keys serialNumber (integer if visible), name, phone, alternatePhone (only a second customer phone), garmentCount (explicit quantity), acceptedOn and deliveryOn (YYYY-MM-DD only for unambiguous complete dates), deliveryTime (HH:mm India time only if clearly stated), garmentType, notes, confidenceNote, rawText and measurements (object with string values). Use only these measurement keys: ' +
         scanKeys.join(', ');
       const ai = new GoogleGenAI({apiKey:process.env.GEMINI_API_KEY});
       const scan = (model: string) => ai.interactions.create({
@@ -96,16 +97,23 @@ Never use a page number as a customer serial number. Ignore crossed-out values. 
       }
 
       const parsed = JSON.parse(rawOutput);
-      const m = parsed?.measurements;
+      const m = parsed?.measurements ?? {};
       if (!m || typeof m !== 'object' || Array.isArray(m)) throw new SyntaxError();
       const measurements: Record<string, string> = {};
       for (const key of scanKeys) {
         if (typeof m[key] === 'string' || typeof m[key] === 'number') measurements[key] = String(m[key]);
       }
       const data: Record<string, unknown> = { measurements };
-      for (const key of ['name','phone','notes','garmentType','confidenceNote','rawText']) {
+      for (const key of ['name','phone','alternatePhone','notes','garmentType','confidenceNote','rawText']) {
         if (typeof parsed[key] === 'string' || typeof parsed[key] === 'number') data[key] = String(parsed[key]);
       }
+      const count=Number(parsed.garmentCount);
+      if (count>0 && !orderError({garmentCount:count})) data.garmentCount=count;
+      for(const key of ['acceptedOn','deliveryOn'] as const){
+        if(parsed[key] && !orderError({deliveryOn:parsed[key]})) data[key]=parsed[key];
+      }
+      if(data.deliveryOn && parsed.deliveryTime && !orderError({deliveryOn:String(data.deliveryOn),deliveryTime:parsed.deliveryTime}))
+        data.deliveryTime=parsed.deliveryTime;
       const serial = Number(parsed.serialNumber);
       if (Number.isSafeInteger(serial) && serial > 0) data.serialNumber = serial;
       return res.json({ data });

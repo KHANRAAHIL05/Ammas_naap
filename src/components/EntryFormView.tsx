@@ -45,7 +45,7 @@ export function EntryFormView({
   });
   const [name, setName] = useState<string>(() => editingRecord?.name ?? prefillFromScan?.name ?? '');
   const [phone, setPhone] = useState<string>(() => editingRecord?.phone ?? prefillFromScan?.phone ?? '');
-  const [alternatePhone, setAlternatePhone] = useState<string>(() => editingRecord?.alternatePhone ?? '');
+  const [alternatePhone, setAlternatePhone] = useState<string>(() => editingRecord?.alternatePhone ?? prefillFromScan?.alternatePhone ?? '');
   const [garmentType, setGarmentType] = useState<GarmentType>(() => {
     if (editingRecord) return editingRecord.garmentType;
     if (prefillFromScan?.garmentType) return matchGarmentType(prefillFromScan.garmentType);
@@ -72,10 +72,10 @@ export function EntryFormView({
   const [errors, setErrors] = useState<{ serialNumber?: string; name?: string; phone?: string }>({});
 
   const serial = serialInput.trim() || String(editingRecord?.serialNumber ?? initialSerial);
-  const [count,setCount] = useState(String(editingRecord?.garmentCount ?? ''));
-  const [accepted,setAccepted] = useState(editingRecord?.acceptedOn ?? '');
-  const [delivery,setDelivery] = useState(editingRecord?.deliveryOn ?? '');
-  const [time,setTime] = useState(editingRecord?.deliveryTime ?? '');
+  const [count,setCount] = useState(String(editingRecord?.garmentCount ?? prefillFromScan?.garmentCount ?? ''));
+  const [accepted,setAccepted] = useState(editingRecord?.acceptedOn ?? prefillFromScan?.acceptedOn ?? '');
+  const [delivery,setDelivery] = useState(editingRecord?.deliveryOn ?? prefillFromScan?.deliveryOn ?? '');
+  const [time,setTime] = useState(editingRecord?.deliveryTime ?? prefillFromScan?.deliveryTime ?? '');
   const order = {deliveryTime:time || undefined, garmentCount:count ? Number(count) : undefined, acceptedOn:accepted || undefined, deliveryOn:delivery || undefined};
   const issue = orderError(order);
   const latest = editingRecord && existingRecords.find(r=>r.id===editingRecord.id);

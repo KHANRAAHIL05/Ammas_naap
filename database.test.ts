@@ -37,12 +37,15 @@ test('ledger routes enforce family authorization, serial pagination and conflict
   let authorization='';
   const send=(data:object,path='ledger')=>original(url+'/api/'+path,{method:'POST',
     headers:{'Content-Type':'application/json',authorization},body:JSON.stringify(data)});
+  const staffRequest={action:'employees',cmd:{op:'list',date:'2025-01-01'}};
+  assert.equal((await send(staffRequest)).status,401);
   assert.equal((await send({action:'list'})).status,401);
   assert.equal((await send({},'scan')).status,401);
   authorization='Bearer invalid';
   global.fetch=async()=>Response.json({},{status:401});
   assert.equal((await send({action:'list'})).status,401);
   global.fetch=async()=>Response.json({id:'1',email:'guest@example.com',email_confirmed_at:'now'});
+  assert.equal((await send(staffRequest)).status,403);
   assert.equal((await send({},'scan')).status,403);
   assert.equal((await send({action:'list'})).status,403);
   global.fetch=async()=>Response.json({id:'1',email:'family@example.com'});
@@ -56,11 +59,14 @@ test('ledger routes enforce family authorization, serial pagination and conflict
       return Response.json({id:'1',email:'family@example.com',email_confirmed_at:'now'});
     }
     assert.equal(new Headers(opts?.headers).get('apikey'),'fake');
+    if(target.pathname.endsWith('employee_month')) return Response.json([{name:'Test employee'}]);
     if (target.pathname.endsWith('silai_restore_v1')) return new Response(null,{status:204});
     if (target.searchParams.get('id')==='eq.missing') return Response.json([]);
     if (opts?.method==='PATCH' && target.searchParams.get('updated_at')!=='eq.2026-01-02') return Response.json([]);
     return Response.json(target.searchParams.has('serial_number')?[]:[row]);
   };
+  assert.deepEqual(await (await send(staffRequest)).json(),[{name:'Test employee'}]);
+  assert.equal((await send({action:'employees',cmd:{op:'invalid'}})).status,400);
   assert.deepEqual(await (await send({action:'list'})).json(),[record]);
   for(const action of ['add','edit','delete']){
     assert.deepEqual(await (await send({action,record,id:record.id,updatedAt:record.updatedAt})).json(),record);

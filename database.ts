@@ -1,3 +1,5 @@
+import {receipt} from './src/utils/receipt.js';
+import {validCommand} from './src/utils/employees.js';
 import { orderError } from './src/utils/delivery.js';
 import { authUrl, publishableKey } from './src/authConfig.js';
 import { randomUUID } from 'node:crypto';
@@ -121,6 +123,27 @@ export function installLedger(app: Express) {
     try {
       if (!req.is('application/json')) throw new Failure(415,'JSON required.');
       const {action, record, id, updatedAt, items, expected} = req.body || {};
+      if(action==='billHistory'){
+        const offset=req.body.offset??0;
+        if(!Number.isSafeInteger(offset)||offset<0) throw new Failure(400,'Invalid page.');
+        return res.json(await db('sent_bills?order=confirmed_at.desc,id.desc&limit=40&offset='+offset));
+      }
+      if(action==='confirmBill'){
+        const row=receipt(req.body.bill);
+        if(!row) throw new Failure(400,'Check the bill details and phone number.');
+        try { await db('sent_bills','POST',row); }
+        catch(e){
+          if(!(e instanceof Failure) || e.status!==409) throw e;
+          const [existing]=await db('sent_bills?id=eq.'+row.id);
+          if(existing?.message!==row.message || existing?.phone!==row.phone) throw e;
+        }
+        return res.json({ok:true});
+      }
+      if (action === 'employees') {
+        const cmd=req.body.cmd;
+        if(!validCommand(cmd)) throw new Failure(400,'Check employee details, date and amount.');
+        return res.json(await db('rpc/employee_month','POST',{cmd}));
+      }
       if (action === 'list') {
         const records: CustomerRecord[] = [];
         let before = 2147483648;
