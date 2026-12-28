@@ -35,6 +35,11 @@ export function SettingsView({
         </p>
       </div>
 
+      <section className="rounded-2xl bg-surface border border-line p-5">
+        <h2 className="text-xl font-display font-semibold">App lock</h2>
+        <p className="my-3">Locks after 5 minutes of inactivity. Save your work before locking.</p>
+        <button className="min-h-12 rounded-xl bg-accent text-accent-fg font-bold px-5" onClick={()=>window.dispatchEvent(new Event('lock-now'))}>Lock now</button>
+      </section>
       <InstallApp />
       <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
         <h2 className="font-display text-lg font-semibold text-ink">

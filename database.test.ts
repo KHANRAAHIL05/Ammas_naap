@@ -34,9 +34,9 @@ test('ledger routes enforce family authorization, serial pagination and conflict
   const url='http://127.0.0.1:'+address.port;
   process.env.APP_URL=url.replace('http:', 'https:');
   installLedger(app);
-  let authorization='';
+  let authorization='',ticket='';
   const send=(data:object,path='ledger')=>original(url+'/api/'+path,{method:'POST',
-    headers:{'Content-Type':'application/json',authorization},body:JSON.stringify(data)});
+    headers:{'Content-Type':'application/json',authorization,'X-App-Unlock':ticket},body:JSON.stringify(data)});
   const staffRequest={action:'employees',cmd:{op:'list',date:'2025-01-01'}};
   assert.equal((await send(staffRequest)).status,401);
   assert.equal((await send({action:'list'})).status,401);
@@ -51,15 +51,22 @@ test('ledger routes enforce family authorization, serial pagination and conflict
   global.fetch=async()=>Response.json({id:'1',email:'family@example.com'});
   assert.equal((await send({action:'list'})).status,403);
   authorization='Bearer valid';
+  const actor='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
   const row=toRow(record,true);
   let listReads=0;
   global.fetch=async(input,opts)=>{
     const target=new URL(String(input));
     if(target.pathname==='/auth/v1/user'){
       assert.equal(new Headers(opts?.headers).get('authorization'),'Bearer valid');
-      return Response.json({id:'1',email:'family@example.com',email_confirmed_at:'now'});
+      return Response.json({id:actor,email:'family@example.com',email_confirmed_at:'now'});
     }
     assert.equal(new Headers(opts?.headers).get('apikey'),'fake');
+    const payload=JSON.parse(String(opts?.body||'{}'));
+    if(target.pathname.includes('/rpc/'))assert.equal(payload.actor,actor);
+    else if(opts?.method==='POST'){
+      for(const entry of Array.isArray(payload)?payload:[payload])assert.equal(entry.owner_id,actor);
+    }else assert.equal(target.searchParams.get('owner_id'),'eq.'+actor);
+    if(target.pathname.endsWith('account_lock'))return Response.json([{result:payload.ticket===actor?'open':'locked'}]);
     if(target.pathname.endsWith('employee_month')) return Response.json([{name:'Test employee'}]);
     if (target.pathname.endsWith('silai_restore_v1')) return new Response(null,{status:204});
     if (target.searchParams.get('id')==='eq.missing') return Response.json([]);
@@ -77,7 +84,11 @@ test('ledger routes enforce family authorization, serial pagination and conflict
     }
     return Response.json(target.searchParams.has('serial_number')?[]:[row]);
   };
-  assert.deepEqual(await (await send(staffRequest)).json(),[{name:'Test employee'}]);
+  assert.equal((await send(staffRequest)).status,423);
+  ticket='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+  assert.equal((await send(staffRequest)).status,423);
+  ticket=actor;
+  assert.deepEqual(await (await send({...staffRequest,actor:'someone-else'})).json(),[{name:'Test employee'}]);
   assert.equal((await send({action:'employees',cmd:{op:'invalid'}})).status,400);
   assert.deepEqual(await (await send({action:'list'})).json(),[record]);
   assert.equal(listReads,1);

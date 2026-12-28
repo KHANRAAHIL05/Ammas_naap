@@ -2,7 +2,7 @@ import {useAutoRefresh} from './useAutoRefresh';
 import { authorizedFetch,readLedger } from '../auth';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CustomerRecord } from '../types/ledger';
-import { STORAGE_KEY, normalizeImportedRecords } from '../utils/ledgerMath';
+
 
 type Entry = Omit<CustomerRecord,'id'|'createdAt'|'updatedAt'>;
 class Conflict extends Error {}
@@ -25,16 +25,6 @@ export function useLedgerStore(enabled:boolean,live:boolean) {
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
   const running = useRef(false);
-  const [legacy,setLegacy] = useState(() => {
-    try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      if (!Array.isArray(raw)) return null;
-      if (localStorage.getItem(STORAGE_KEY + '_copied') === 'yes') return [];
-      const actual = raw.filter(r=>!String(r?.id).startsWith('seed-'));
-      const normalized = normalizeImportedRecords(actual);
-      return normalized.length === actual.length ? normalized : null;
-    } catch { return null; }
-  });
   const load = useCallback(async () => {
     const list = await request<CustomerRecord[]>('list');
     if (!Array.isArray(list)) throw new Error('Invalid server response.');
@@ -94,7 +84,7 @@ export function useLedgerStore(enabled:boolean,live:boolean) {
     await load();
   };
   return {
-    records,ready,busy,error:error || (live?syncError:""),refresh,legacy,
+    records,ready,busy,error:error || (live?syncError:""),refresh,
     dismiss:()=>{setError('');setSyncError('')},
     addRecord:(input:Entry)=>save(input),
     updateRecord:(id:string,input:Entry)=>save(input,id),
@@ -107,18 +97,6 @@ export function useLedgerStore(enabled:boolean,live:boolean) {
       const map = new Map(records.map(r=>[r.serialNumber,r]));
       for (const item of incoming) map.set(item.serialNumber,item);
       await restore([...map.values()]);
-    }),
-    migrate:()=>run(async()=>{
-      if (!legacy?.length) return;
-      const used = new Set(records.map(r=>r.serialNumber));
-      const overlap = legacy.filter(r=>used.has(r.serialNumber));
-      const missing = legacy.filter(r=>!used.has(r.serialNumber));
-      if (!missing.length) return;
-      await restore([...records,...missing]);
-      setLegacy(overlap);
-      if (!overlap.length) {
-        try { localStorage.setItem(STORAGE_KEY + '_copied','yes'); } catch { /* original remains */ }
-      }
     }),
     clearAllRecords:()=>run(()=>restore([])),
   };

@@ -65,7 +65,16 @@ function databaseKey() {
   return process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 }
 
-export async function db(path: string, method = 'GET', body?: unknown, page?:{total?:number},merge=false): Promise<Row[]> {
+async function scopedDb(actor:string,path: string, method = 'GET', body?: unknown, page?:{total?:number},merge=false): Promise<Row[]> {
+  if(!uuid(actor))throw new Failure(401,'Please sign in again.');
+  if(path.startsWith('rpc/')){
+    body={...body as object,actor};
+  }else if(method==='POST'){
+    const own=(row:object)=>({...row,owner_id:actor});
+    body=Array.isArray(body)?body.map(own):own(body as object);
+  }else{
+    path+=(path.includes('?')?'&':'?')+'owner_id=eq.'+actor;
+  }
   const url = (process.env.SUPABASE_URL || authUrl).trim().replace(/\/$/, '');
   const key = databaseKey();
   if (!url || !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) || !key)
@@ -118,6 +127,20 @@ export function installLedger(app: Express) {
       const user = await result.json();
       if (!user.id || !user.email_confirmed_at || !family.has(user.email?.trim().toLowerCase()))
         return res.status(403).json({error:'This email needs confirmation and family approval to open the ledger.'});
+      const actor=user.id;
+      const lockRequest=req.path==='/ledger' && req.method==='POST' && req.body?.action==='appLock';
+      const op=lockRequest?req.body.op:'check';
+      if(lockRequest && !['setup','status','unlock','lock','touch'].includes(op))
+        return res.status(400).json({error:'Invalid lock operation.'});
+      const issue=op==='unlock'||op==='setup';
+      const ticket=issue?randomUUID():req.get('X-App-Unlock')||'';
+      if(!lockRequest && !uuid(ticket))return res.status(423).json({error:'Unlock the app.'});
+      const code=issue?req.body.code:'';
+      if(issue && (typeof code!=='string'||!/^\d{6}$/.test(code)))return res.status(400).json({error:'Enter six digits.'});
+      const [state]=await scopedDb(actor,'rpc/account_lock','POST',{op,code,ticket});
+      if(lockRequest)return res.json({result:state.result,...(issue && state.result==='open'?{ticket}:{})});
+      if(state.result!=='open')return res.status(423).json({error:'Unlock the app.'});
+      res.locals.actor=actor;
       next();
     } catch {
       return res.status(503).json({error:'Could not verify your session. Try again.'});
@@ -127,6 +150,7 @@ export function installLedger(app: Express) {
   app.post('/api/ledger', async (req,res) => {
     try {
       if (!req.is('application/json')) throw new Failure(415,'JSON required.');
+      const db=scopedDb.bind(null,res.locals.actor);
       const {action, record, id, updatedAt, items, expected} = req.body || {};
       if(action==='finance'){
         const {day}=req.body;
@@ -151,7 +175,7 @@ export function installLedger(app: Express) {
         const {day,rates}=req.body;
         if(!validDay(day)||!validRates(rates))throw new Failure(400,'Check the rates and paid days.');
         const {full_day,half_day,paid}=rates;
-        await db('leave_rates?on_conflict=month','POST',{month:day.slice(0,7)+'-01',full_day,half_day,paid},undefined,true);
+        await db('leave_rates?on_conflict=owner_id,month','POST',{month:day.slice(0,7)+'-01',full_day,half_day,paid},undefined,true);
         return res.json({ok:true});
       }
       if(action==='orderAlerts'){

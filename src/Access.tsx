@@ -1,3 +1,4 @@
+import {AppLock} from './components/AppLock';
 import {Brand} from './components/Brand';
 import { authReturnUrl } from './utils/authReturn';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -86,7 +87,7 @@ export default function Access() {
   }
 
   if(session===undefined) return <main className="p-10 text-center" role="status">Opening Amma’s Naap…</main>;
-  if(session && mode!=='reset') return <Suspense fallback={<main className="p-10 text-center">Opening records…</main>}><App key={session.user.id}/></Suspense>;
+  if(session && mode!=='reset') return <Suspense fallback={<main className="p-10 text-center">Opening records…</main>}><AppLock key={session.user.id} owner={session.user.id} email={session.user.email}><App owner={session.user.id}/></AppLock></Suspense>;
   const [title,subtitle,action]=labels[mode];
   return <main className="access">
     <div className="access-card">

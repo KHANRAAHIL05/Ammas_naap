@@ -5,7 +5,7 @@ import type {Receipt} from './utils/receipt';
 import {useReleaseCheck} from './hooks/useAutoRefresh';
 import {Brand} from './components/Brand';
 import { EmployeesView,CustomerList } from './components/EmployeesView';
-import { ChevronRight,ClipboardList,Settings,BookUser,CalendarDays } from 'lucide-react';
+import { ArrowLeft, ChevronRight,ClipboardList,Settings,BookUser,CalendarDays } from 'lucide-react';
 import { OrdersView } from './components/OrdersView';
 import { ContactsView } from './components/ContactsView';
 import { auth } from './auth';
@@ -22,7 +22,7 @@ import type { AppTab, CustomerRecord, ScanExtractedData } from './types/ledger';
 import { getNextSerialNumber } from './utils/ledgerMath';
 import { applyTheme, loadSavedTheme, type AppThemeId } from './utils/themes';
 
-export default function App() {
+export default function App({owner}:{owner:string}) {
   const [activeTab, setActiveTab] = useState<AppTab>(()=>{
     const tab=sessionStorage.getItem('resumeTab') as AppTab;
     sessionStorage.removeItem('resumeTab');
@@ -38,7 +38,7 @@ export default function App() {
   const needsLedger=['directory','orders','new','contacts','settings'].includes(activeTab);
   const liveList=!selectedRecord && ['directory','orders'].includes(activeTab);
   const {
-    records, ready, busy, error, refresh, legacy, migrate, dismiss,
+    records, ready, busy, error, refresh, dismiss,
     addRecord,
     updateRecord,
     deleteRecord,
@@ -48,13 +48,13 @@ export default function App() {
   const [editingRecord, setEditingRecord] = useState<CustomerRecord | null>(null);
   const [suggestedSerial, setSuggestedSerial] = useState<number | null>(null);
   const [scanPrefill, setScanPrefill] = useState<ScanExtractedData | null>(null);
-  const [theme, setTheme] = useState<AppThemeId>(loadSavedTheme);
+  const [theme, setTheme] = useState<AppThemeId>(()=>loadSavedTheme(owner));
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+    applyTheme(theme,owner);
+  }, [theme,owner]);
 
   const handleSelectTheme = useCallback((nextTheme: AppThemeId) => {
     setTheme(nextTheme);
@@ -145,18 +145,16 @@ export default function App() {
     [deleteRecord, records, showToast],
   );
 
-  const localMissing = useMemo(()=>{
-    const serials = new Set(records.map(r=>r.serialNumber));
-    return legacy?.filter(r=>!serials.has(r.serialNumber)).length || 0;
-  },[records,legacy]);
   const actionStyle = 'min-h-[48px] rounded-xl bg-accent text-accent-fg px-5 font-semibold';
   if(activeTab==='finance'||activeTab==='leave')return <Finance key={activeTab} policy={activeTab==='leave'} back={()=>{
     staffCache.clear();
     handleNavigate(activeTab==='leave'?'more':'employees');
   }}/>;
+  const backToMore=['directory','orders','calendar'].includes(activeTab) &&
+    <button className="mx-4 mt-3 min-h-12 inline-flex items-center gap-2 font-semibold text-accent" onClick={()=>handleNavigate('more')}><ArrowLeft size={20}/>Back to More</button>;
   if (needsLedger && !ready) return (
     <main className="mx-auto max-w-md p-6 mt-16 space-y-5 text-ink">
-      <h1 className="font-display text-3xl"><Brand/></h1>
+      {backToMore}<h1 className="font-display text-3xl"><Brand/></h1>
       {error && <p role="alert">{error}</p>}
       {error ? <div className="flex gap-4"><button className={actionStyle} onClick={refresh}>Try again</button><button onClick={() => auth.signOut({scope:'local'})}>Sign out</button></div> : <p>Loading records…</p>}
     </main>
@@ -175,12 +173,14 @@ export default function App() {
       </TopBar>
 
       <main className="flex-1 pb-24 lg:pb-12">
+        {backToMore}
         {busy && ready && <div role="status" className="fixed inset-0 z-[110] grid place-items-center bg-black/25"><span className="bg-surface rounded-xl p-5">Syncing…</span></div>}
         {error && <div role="alert" className="fixed top-4 inset-x-4 z-[120] mx-auto max-w-lg bg-surface text-danger border rounded-2xl shadow-lg p-4">{error} <button className="min-h-[44px] px-3 font-bold" onClick={dismiss}>Dismiss</button></div>}
         {activeTab==='employees' && <EmployeesView cache={staffCache} key={homeKey}/>}
         {activeTab==='calendar' && <EmployeesView cache={staffCache} calendarOnly/>}
         {activeTab==='more' && <section className="mx-auto max-w-xl px-4 py-6 space-y-3">
           <h1 className="font-display font-semibold text-3xl">More</h1>
+          <button className="min-h-12 rounded-xl px-5 font-semibold bg-accent text-accent-fg" onClick={()=>window.dispatchEvent(new Event('lock-now'))}>Lock app</button>
           {([
             ['directory','Customer list',BookUser],
             ['calendar','Employee calendar',CalendarDays],
@@ -193,11 +193,6 @@ export default function App() {
         </section>}
         {activeTab === 'directory' && <div className="mx-auto max-w-6xl px-4 pt-4 flex items-center gap-4 flex-wrap">
           <button onClick={refresh} className="min-h-[44px] px-4 border border-line bg-surface rounded-xl font-semibold">Refresh records</button>
-          {legacy === null && <p>Check your local backup. Some saved entries could not be read.</p>}
-          {localMissing > 0 &&
-            <button className={actionStyle} onClick={async()=>{
-              if (window.confirm('Copy missing serials to Supabase? Matching serials will be skipped. Your local copy will remain.') && await migrate()) showToast('Local records copied.');
-            }}>Import {localMissing} local records</button>}
         </div>}
         {activeTab==='directory' && <CustomerList records={records} open={setSelectedRecord}/>}
         {activeTab==='records' && <CustomerHome cache={bills} make={()=>handleNavigate('contacts')} add={()=>handleStartNew()}/>}

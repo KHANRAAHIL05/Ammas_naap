@@ -25,9 +25,9 @@ export const APP_THEMES: AppThemeOption[] = [
   { id: 'white-black', label: 'White & Black', swatchBg: '#FFFFFF', swatchAccent: '#000000', themeColor: '#FFFFFF' },
 ];
 
-export function loadSavedTheme(): AppThemeId {
+export function loadSavedTheme(owner:string): AppThemeId {
   try {
-    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY+':'+owner);
     if (APP_THEMES.some((t) => t.id === raw)) {
       return raw as AppThemeId;
     }
@@ -37,10 +37,10 @@ export function loadSavedTheme(): AppThemeId {
   }
 }
 
-export function applyTheme(themeId: AppThemeId) {
+export function applyTheme(themeId: AppThemeId,owner:string) {
   document.documentElement.setAttribute('data-theme', themeId);
   try {
-    window.localStorage.setItem(THEME_STORAGE_KEY, themeId);
+    window.localStorage.setItem(THEME_STORAGE_KEY+':'+owner, themeId);
   } catch {
     // Ignore storage errors
   }

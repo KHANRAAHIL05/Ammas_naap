@@ -120,8 +120,8 @@ export function Finance({policy,back}:{policy:boolean;back:()=>void}){
   return <div className="min-h-screen bg-paper text-ink pb-12">
     <header className="border-b border-line bg-surface">
       <div className="max-w-5xl mx-auto flex items-center gap-3 px-4 py-2">
-        <button aria-label={policy?'Back to More':'Finance menu'} className="min-h-12 w-12 rounded-xl bg-accent-tint text-accent grid place-items-center"
-          onClick={()=>policy?(canLeave()&&back()):menu.current?.showModal()}>{policy?<ArrowLeft/>:<Menu/>}</button>
+        <button aria-label={policy?'Back to More':'Finance menu'} className="min-h-12 px-3 rounded-xl bg-accent-tint text-accent flex items-center gap-1 font-semibold"
+          onClick={()=>policy?(canLeave()&&back()):menu.current?.showModal()}>{policy?<><ArrowLeft size={18}/>Back to More</>:<Menu/>}</button>
         <div><div className="font-display font-semibold text-xl">Khanz Boutique</div>
           <div className="text-xs font-bold text-accent">{policy?'Amma’s Naap':'Finance'}</div></div>
       </div>
