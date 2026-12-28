@@ -41,7 +41,7 @@ export function useReleaseCheck(tab:string,blocked:boolean){
       const {release}=await response.json();
       if(typeof release!=='string' || !release || release===current || document.hidden)return;
       const screen=state.current;
-      if(screen.blocked || document.querySelector('main form, [aria-busy="true"], [data-hold-release="true"], [role="dialog"], details[open], input:focus, textarea:focus, select:focus'))return;
+      if(screen.blocked || document.querySelector('main form, [aria-busy="true"], [data-hold-release="true"], dialog[open], [role="dialog"]:not(dialog), details[open], input:focus, textarea:focus, select:focus'))return;
       if(sessionStorage.getItem('lastReleaseCheck')===release)return;
       sessionStorage.setItem('lastReleaseCheck',release);
       sessionStorage.setItem('resumeTab',screen.tab);

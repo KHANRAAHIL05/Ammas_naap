@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ChevronRight,ChevronLeft,Plus,Search,CalendarDays,Phone,Check,RefreshCw} from 'lucide-react';
 import {useAutoRefresh} from '../hooks/useAutoRefresh';
-import {authorizedFetch,readLedger} from '../auth';
+import {auth,authorizedFetch,readLedger} from '../auth';
 import {indiaDay,displayDate} from '../utils/delivery';
 import {money,paise,payroll,validCommand,type Command,type Employee} from '../utils/employees';
 import type {CustomerRecord} from '../types/ledger';
@@ -45,7 +45,17 @@ export function CustomerList({records,open}:{records:CustomerRecord[],open:(r:Cu
 async function request(cmd:Command):Promise<Employee[]>{
   if(!validCommand(cmd)) throw Error('Check the name, phone, amount and date.');
   const res=cmd.op==="list"?await readLedger({action:"employees",cmd}):await authorizedFetch('/api/ledger',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'employees',cmd})});
-  if(!res.ok && cmd.op==='list') throw Error('Could not load employees. Check your connection and account access.');
+  if(cmd.op==='list' && !res.ok){
+    const detail=await res.json().catch(()=>null);
+    const message=typeof detail?.error==='string'?detail.error:
+      res.status===401?'Sign in again to load employees.':
+      res.status===403?'Check your approved account and app address.':
+      'Employee service unavailable. Retrying automatically.';
+    throw Error(message+' (HTTP '+res.status+')');
+  }
+  if(cmd.op==='list' && !res.headers.get('content-type')?.includes('application/json')){
+    throw Error('The employee service returned a web page. Open the production app.');
+  }
   if(!res.ok) throw Error('Could not confirm the update. Refresh to check before retrying.');
   return res.json();
 }
@@ -109,8 +119,14 @@ export function EmployeesView({calendarOnly=false,cache}:{calendarOnly?:boolean;
     })}
   </div>;
   return <section className={page}>
-    {error&&<div role="alert" className="sticky top-16 z-10 p-3 bg-surface text-danger border rounded-xl">{error} <button onClick={load} className={outline}>Refresh</button></div>}
-    <fieldset data-hold-release={!!person || adding || !!q || day!==today || !!error} disabled={busy} className="space-y-4 min-w-0" aria-busy={busy}>
+    {error&&<div role="alert" className="sticky top-16 z-10 p-3 bg-surface text-danger border rounded-xl"><p>{error}</p>
+      <div className="flex flex-wrap gap-2 mt-2">
+        <button onClick={load} className={outline}>Refresh</button>
+        {!person && !adding && (location.origin.startsWith('https://') && location.origin!=='https://ammas-naap.vercel.app'
+          ? <a className={outline} href="https://ammas-naap.vercel.app">Open production app</a>
+          : <button className={outline} onClick={()=>void auth.signOut({scope:'local'})}>Sign out</button>)}
+      </div></div>}
+    <fieldset data-hold-release={!!person || adding || !!q || day!==today} disabled={busy} className="space-y-4 min-w-0" aria-busy={busy}>
       {(adding||person)&&<button onClick={back} className="flex items-center min-h-11 gap-2 font-semibold text-accent"><ArrowLeft size={20}/>Employees</button>}
       {adding?<AddEmployee key={today} save={async cmd=>{if(await refresh(cmd)){setDay(today);setQ('');back()}}} today={today}/>:
       person?<Profile key={id+month} person={person} day={day} today={today} setDay={setDay} save={async cmd=>{
