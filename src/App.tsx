@@ -179,7 +179,7 @@ export default function App({owner}:{owner:string}) {
         {error && <div role="alert" className="fixed top-4 inset-x-4 z-[120] mx-auto max-w-lg bg-surface text-danger border rounded-2xl shadow-lg p-4">{error} <button className="min-h-[44px] px-3 font-bold" onClick={dismiss}>Dismiss</button></div>}
         {activeTab==='employees' && <EmployeesView cache={staffCache} key={homeKey}/>}
         {activeTab==='calendar' && <EmployeesView cache={staffCache} calendarOnly/>}
-        {activeTab==='password' && <ChangePassword owner={owner}/>}
+        {activeTab==='password' && <ChangePassword/>}
         {activeTab==='more' && <section className="mx-auto max-w-xl px-4 py-6 space-y-3">
           <h1 className="font-display font-semibold text-3xl">More</h1>
           <button className="min-h-12 rounded-xl px-5 font-semibold bg-accent text-accent-fg" onClick={()=>window.dispatchEvent(new Event('lock-now'))}>Lock app</button>
@@ -188,7 +188,7 @@ export default function App({owner}:{owner:string}) {
             ['calendar','Employee calendar',CalendarDays],
             ['orders','Orders',ClipboardList],
             ['leave','Salary deductions & paid days',Settings],
-            ['password','Change password',KeyRound]
+            ['password','Change PIN',KeyRound]
           ] as const).map(([tab,label,Icon])=><button key={tab} onClick={()=>handleNavigate(tab)}
             className="flex w-full items-center gap-3 rounded-2xl bg-surface p-5 border border-line font-semibold">
             <Icon className="text-accent"/>{label}<ChevronRight className="ml-auto"/>

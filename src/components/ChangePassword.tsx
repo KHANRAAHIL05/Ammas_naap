@@ -1,9 +1,6 @@
 import {useState, type FormEvent} from 'react';
-import {createClient} from '@supabase/supabase-js';
-import {auth} from '../auth';
-import {authUrl, publishableKey} from '../authConfig';
-
-export default function ChangePassword({owner}:{owner:string}) {
+import {authorizedFetch} from '../auth';
+export default function ChangePassword() {
   const [busy,setBusy]=useState(false);
   const [saved,setSaved]=useState(false);
   const [problem,setProblem]=useState('');
@@ -13,41 +10,22 @@ export default function ChangePassword({owner}:{owner:string}) {
     const fields=new FormData(event.currentTarget);
     const current=String(fields.get('current') ?? '');
     const password=String(fields.get('password') ?? '');
-    if(password!==fields.get('confirm')) return setProblem('New passwords do not match.');
-    if(current===password) return setProblem('Choose a different new password.');
+    if(password!==fields.get('confirm')) return setProblem('New PINs do not match.');
+    if(current===password) return setProblem('Choose a different new PIN.');
     setBusy(true);
     setProblem('');
     try {
-      const {data:{user},error}=await auth.getUser();
-      if(error || user?.id!==owner || !user.email){
-        setProblem('Could not verify your account. Sign in again and retry.');
-        return;
-      }
-      // Verify in memory so a failed attempt cannot replace the main session.
-      const check=createClient(authUrl,publishableKey,{auth:{
-        storageKey:'password-check',persistSession:false,autoRefreshToken:false,detectSessionInUrl:false
-      }}).auth;
-      const login=await check.signInWithPassword({email:user.email,password:current});
-      if(login.error){
-        setProblem(login.error.code==='invalid_credentials' ? 'Current password is incorrect.' :
-          'Could not verify your password. Please try again later.');
-        return;
-      }
-      try {
-        if(login.data.user.id!==owner || (await auth.getSession()).data.session?.user.id!==owner){
-          setProblem('Account changed. Sign in again.');
-          return;
-        }
-        const result=await check.updateUser({password,current_password:current});
-        if(result.error){
-          setProblem(result.error.code==='weak_password' ? 'Choose a stronger password.' :
-            'Could not change your password. Please try again.');
-          return;
-        }
-        setSaved(true);
-      } finally {
-        await check.signOut({scope:'local'}).catch(()=>{});
-      }
+      const response=await authorizedFetch('/api/ledger',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'appLock',op:'changePin',code:current,newCode:password}),
+        signal:AbortSignal.timeout(15000)
+      });
+      if(!response.ok) throw Error();
+      const {result}=await response.json();
+      if(result==='changed') setSaved(true);
+      else if(result==='blocked') setProblem('Too many attempts. Try again in 15 minutes.');
+      else if(result==='invalid') setProblem('Current PIN is incorrect.');
+      else setProblem('Could not change your PIN. Try again.');
     } catch {
       setProblem('Check your connection and try again.');
     } finally {
@@ -55,20 +33,20 @@ export default function ChangePassword({owner}:{owner:string}) {
     }
   }
   return <section className="mx-auto max-w-xl px-4 py-6 space-y-4">
-    <h1 className="font-display font-semibold text-3xl">Change password</h1>
-    {saved ? <p role="status" className="font-semibold">Password changed successfully.</p> :
+    <h1 className="font-display font-semibold text-3xl">Change PIN</h1>
+    {saved ? <p role="status" className="font-semibold">PIN changed successfully.</p> :
       <form onSubmit={save} className="bg-surface border border-line rounded-2xl p-5 space-y-4">
-        <p className="text-sm">Use your Amma’s Naap password. Your Google password and app PIN stay the same.</p>
-        {Object.entries({current:'Current password',password:'New password',confirm:'Confirm new password'}).map(([name,label])=>
+        <p className="text-sm">Enter six digits for each PIN.</p>
+        {Object.entries({current:'Current PIN',password:'New PIN',confirm:'Confirm new PIN'}).map(([name,label])=>
           <label key={name} className="block font-semibold">{label}
             <input type="password" name={name} required readOnly={busy}
-              autoComplete={name==='current'?'current-password':'new-password'}
-              minLength={name==='current'?1:8} placeholder={name==='password'?'At least 8 characters':undefined}
+              autoComplete="off" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6}
+              onInput={e=>{const field=e.currentTarget;field.value=field.value.replace(/[^0-9]/g,'')}}
               className="block mt-2 w-full rounded-xl bg-transparent border border-line p-3 text-base font-normal"/>
           </label>)}
         {problem && <p role="alert" className="text-danger">{problem}</p>}
         <button disabled={busy} className="w-full min-h-12 rounded-xl bg-accent text-accent-fg font-semibold disabled:opacity-60">
-          {busy?'Saving…':'Save password'}
+          {busy?'Saving…':'Save PIN'}
         </button>
       </form>}
   </section>;

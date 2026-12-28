@@ -130,11 +130,20 @@ export function installLedger(app: Express) {
       const actor=user.id;
       const lockRequest=req.path==='/ledger' && req.method==='POST' && req.body?.action==='appLock';
       const op=lockRequest?req.body.op:'check';
-      if(lockRequest && !['setup','status','unlock','lock','touch'].includes(op))
+      if(lockRequest && !['setup','status','unlock','lock','touch','changePin'].includes(op))
         return res.status(400).json({error:'Invalid lock operation.'});
       const issue=op==='unlock'||op==='setup';
       const ticket=issue?randomUUID():req.get('X-App-Unlock')||'';
       if(!lockRequest && !uuid(ticket))return res.status(423).json({error:'Unlock the app.'});
+      if(op==='changePin'){
+        if(!uuid(ticket))return res.status(423).json({error:'Unlock the app.'});
+        const {code,newCode}=req.body;
+        if(![code,newCode].every(v=>typeof v==='string' && /^\d{6}$/.test(v)) || code===newCode)
+          return res.status(400).json({error:'Enter a different six-digit PIN.'});
+        const [state]=await scopedDb(actor,'rpc/change_app_pin','POST',{ticket,code,new_code:newCode});
+        if(state.result==='locked')return res.status(423).json({error:'Unlock the app.'});
+        return res.json({result:state.result});
+      }
       const code=issue?req.body.code:'';
       if(issue && (typeof code!=='string'||!/^\d{6}$/.test(code)))return res.status(400).json({error:'Enter six digits.'});
       const [state]=await scopedDb(actor,'rpc/account_lock','POST',{op,code,ticket});
