@@ -1,3 +1,4 @@
+import ChangePassword from './components/ChangePassword';
 import {Finance} from './components/Finance';
 import {OrderAlerts} from './components/OrderAlerts';
 import type {Employee} from './utils/employees';
@@ -5,7 +6,7 @@ import type {Receipt} from './utils/receipt';
 import {useReleaseCheck} from './hooks/useAutoRefresh';
 import {Brand} from './components/Brand';
 import { EmployeesView,CustomerList } from './components/EmployeesView';
-import { ArrowLeft, ChevronRight,ClipboardList,Settings,BookUser,CalendarDays } from 'lucide-react';
+import { KeyRound, ArrowLeft, ChevronRight,ClipboardList,Settings,BookUser,CalendarDays } from 'lucide-react';
 import { OrdersView } from './components/OrdersView';
 import { ContactsView } from './components/ContactsView';
 import { auth } from './auth';
@@ -44,7 +45,7 @@ export default function App({owner}:{owner:string}) {
     deleteRecord,
   } = useLedgerStore(needsLedger,liveList);
 
-  useReleaseCheck(activeTab,busy || !!selectedRecord || ['new','contacts','scan','finance','leave'].includes(activeTab));
+  useReleaseCheck(activeTab,busy || !!selectedRecord || ['new','contacts','scan','finance','leave','password'].includes(activeTab));
   const [editingRecord, setEditingRecord] = useState<CustomerRecord | null>(null);
   const [suggestedSerial, setSuggestedSerial] = useState<number | null>(null);
   const [scanPrefill, setScanPrefill] = useState<ScanExtractedData | null>(null);
@@ -150,7 +151,7 @@ export default function App({owner}:{owner:string}) {
     staffCache.clear();
     handleNavigate(activeTab==='leave'?'more':'employees');
   }}/>;
-  const backToMore=['directory','orders','calendar'].includes(activeTab) &&
+  const backToMore=['directory','orders','calendar','password'].includes(activeTab) &&
     <button className="mx-4 mt-3 min-h-12 inline-flex items-center gap-2 font-semibold text-accent" onClick={()=>handleNavigate('more')}><ArrowLeft size={20}/>Back to More</button>;
   if (needsLedger && !ready) return (
     <main className="mx-auto max-w-md p-6 mt-16 space-y-5 text-ink">
@@ -178,6 +179,7 @@ export default function App({owner}:{owner:string}) {
         {error && <div role="alert" className="fixed top-4 inset-x-4 z-[120] mx-auto max-w-lg bg-surface text-danger border rounded-2xl shadow-lg p-4">{error} <button className="min-h-[44px] px-3 font-bold" onClick={dismiss}>Dismiss</button></div>}
         {activeTab==='employees' && <EmployeesView cache={staffCache} key={homeKey}/>}
         {activeTab==='calendar' && <EmployeesView cache={staffCache} calendarOnly/>}
+        {activeTab==='password' && <ChangePassword owner={owner}/>}
         {activeTab==='more' && <section className="mx-auto max-w-xl px-4 py-6 space-y-3">
           <h1 className="font-display font-semibold text-3xl">More</h1>
           <button className="min-h-12 rounded-xl px-5 font-semibold bg-accent text-accent-fg" onClick={()=>window.dispatchEvent(new Event('lock-now'))}>Lock app</button>
@@ -185,7 +187,8 @@ export default function App({owner}:{owner:string}) {
             ['directory','Customer list',BookUser],
             ['calendar','Employee calendar',CalendarDays],
             ['orders','Orders',ClipboardList],
-            ['leave','Salary deductions & paid days',Settings]
+            ['leave','Salary deductions & paid days',Settings],
+            ['password','Change password',KeyRound]
           ] as const).map(([tab,label,Icon])=><button key={tab} onClick={()=>handleNavigate(tab)}
             className="flex w-full items-center gap-3 rounded-2xl bg-surface p-5 border border-line font-semibold">
             <Icon className="text-accent"/>{label}<ChevronRight className="ml-auto"/>

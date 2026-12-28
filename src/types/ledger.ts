@@ -1,4 +1,4 @@
-export type AppTab = 'finance' | 'leave' | 'directory' | 'calendar' | 'employees' | 'more' | 'records' | 'orders' | 'new' | 'scan' | 'settings' | 'contacts';
+export type AppTab = 'password' | 'finance' | 'leave' | 'directory' | 'calendar' | 'employees' | 'more' | 'records' | 'orders' | 'new' | 'scan' | 'settings' | 'contacts';
 
 export type GarmentType =
   | ''

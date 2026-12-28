@@ -12,7 +12,7 @@ const tabs=[
 
 interface Props { activeTab:AppTab; onNavigate:(tab:AppTab)=>void }
 function Tabs({activeTab,onNavigate}:Props){
-  const current=['new','contacts'].includes(activeTab)?'records':['orders','leave','directory','calendar'].includes(activeTab)?'more':activeTab;
+  const current=['new','contacts'].includes(activeTab)?'records':['orders','leave','directory','calendar','password'].includes(activeTab)?'more':activeTab;
   return tabs.map(({id,label,icon:Icon})=><button key={id} type="button" onClick={()=>onNavigate(id)}
     aria-current={current===id?'page':undefined}
     className="relative flex flex-col lg:flex-row gap-1 lg:gap-2 items-center justify-center min-h-14 text-xs lg:text-sm font-semibold text-ink-muted aria-current:text-accent aria-current:font-bold">

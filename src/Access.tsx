@@ -23,12 +23,13 @@ export default function Access() {
   const [mode,setMode] = useState<Mode>('login');
   const [email,setEmail] = useState('');
   const [password,setPassword] = useState('');
+  const [confirmation,setConfirmation] = useState('');
   const [visible,setVisible] = useState(false);
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState('');
   const [problem,setProblem] = useState('');
   function change(next:Mode) {
-    setMode(next); setPassword(''); setVisible(false); setMessage(''); setProblem('');
+    setMode(next); setConfirmation(''); setPassword(''); setVisible(false); setMessage(''); setProblem('');
   }
   useEffect(()=>{
     const {data} = auth.onAuthStateChange((event,current)=>{
@@ -77,6 +78,7 @@ export default function Access() {
         if(error) throw error;
         change('login');setMessage('If this email is registered, check your inbox for a reset link.');
       } else {
+        if(password!==confirmation) throw new Error('Passwords do not match. Try again.');
         const {error}=await auth.updateUser({password});
         if(error) throw error;
         change('login');
@@ -127,6 +129,7 @@ export default function Access() {
             <button type="button" onClick={()=>setVisible(!visible)} aria-label={visible?'Hide password':'Show password'}>{visible?<EyeOff size={20}/>:<Eye size={20}/>}</button>
           </div>
         </div>}
+        {mode==='reset' && <label>Confirm password<input required type="password" autoComplete="new-password" value={confirmation} onChange={e=>setConfirmation(e.target.value)}/></label>}
         {mode==='login' && <button type="button" className="forgot" disabled={busy} onClick={()=>change('forgot')}>Forgot password?</button>}
         {problem && <div role="alert">{problem}</div>}
         {message && <div role="status">{message}</div>}
