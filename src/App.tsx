@@ -1,3 +1,4 @@
+import {useReleaseCheck} from './hooks/useAutoRefresh';
 import {Brand} from './components/Brand';
 import { EmployeesView,CustomerList } from './components/EmployeesView';
 import { ChevronRight,ClipboardList,Settings,BookUser,CalendarDays } from 'lucide-react';
@@ -18,7 +19,11 @@ import { getNextSerialNumber } from './utils/ledgerMath';
 import { applyTheme, loadSavedTheme, type AppThemeId } from './utils/themes';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<AppTab>('employees');
+  const [activeTab, setActiveTab] = useState<AppTab>(()=>{
+    const tab=sessionStorage.getItem('resumeTab') as AppTab;
+    sessionStorage.removeItem('resumeTab');
+    return ['employees','calendar','directory','orders','records','more','settings'].includes(tab)?tab:'employees';
+  });
   const returnTab = useRef<AppTab>('records');
   const [selectedRecord, setSelectedRecord] = useState<CustomerRecord | null>(null);
   const needsLedger=['directory','orders','new','contacts','settings'].includes(activeTab);
@@ -30,6 +35,7 @@ export default function App() {
     deleteRecord,
   } = useLedgerStore(needsLedger,liveList);
 
+  useReleaseCheck(activeTab,busy || !!selectedRecord || ['new','contacts','scan'].includes(activeTab));
   const [editingRecord, setEditingRecord] = useState<CustomerRecord | null>(null);
   const [suggestedSerial, setSuggestedSerial] = useState<number | null>(null);
   const [scanPrefill, setScanPrefill] = useState<ScanExtractedData | null>(null);

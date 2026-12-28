@@ -5,8 +5,17 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const release = process.env.VERCEL_DEPLOYMENT_ID || Date.now().toString();
   return {
+    define: {'import.meta.env.VITE_RELEASE': JSON.stringify(release)},
     plugins: [
+      {
+        name:'release-marker',
+        apply:'build',
+        generateBundle(){
+          this.emitFile({type:'asset',fileName:'release.json',source:JSON.stringify({release})});
+        },
+      },
       react(),
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like

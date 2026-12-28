@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ChevronRight,ChevronLeft,Plus,Search,CalendarDays,Phone,Check,RefreshCw} from 'lucide-react';
-import {useAutoRefresh,useReleaseCheck} from '../hooks/useAutoRefresh';
+import {useAutoRefresh} from '../hooks/useAutoRefresh';
 import {authorizedFetch,readLedger} from '../auth';
 import {indiaDay,displayDate} from '../utils/delivery';
 import {money,paise,payroll,validCommand,type Command,type Employee} from '../utils/employees';
@@ -91,7 +91,6 @@ export function EmployeesView({calendarOnly=false}:{calendarOnly?:boolean}){
   const person=staff.find(p=>p.id===id);
   const back=()=>{setAdding(false);select('');setError('');window.scrollTo(0,0)};
   useAutoRefresh(()=>{if(!document.querySelector('main form'))void refresh({op:'list',date:day},true)},!adding);
-  useReleaseCheck(!calendarOnly && !adding && !person && !busy && !q && day===today && !error);
   const load=()=>refresh({op:'list',date:day});
   const mark=(p:Employee,m:'A'|'P')=>refresh({op:'mark',employee:p.id,date:day,mark:m});
   const buttons=(p:Employee)=><div className="flex gap-2">
@@ -106,7 +105,7 @@ export function EmployeesView({calendarOnly=false}:{calendarOnly?:boolean}){
   </div>;
   return <section className={page}>
     {error&&<div role="alert" className="sticky top-16 z-10 p-3 bg-surface text-danger border rounded-xl">{error} <button onClick={load} className={outline}>Refresh</button></div>}
-    <fieldset disabled={busy} className="space-y-4 min-w-0" aria-busy={busy}>
+    <fieldset data-hold-release={!!person || adding || !!q || day!==today || !!error} disabled={busy} className="space-y-4 min-w-0" aria-busy={busy}>
       {(adding||person)&&<button onClick={back} className="flex items-center min-h-11 gap-2 font-semibold text-accent"><ArrowLeft size={20}/>Employees</button>}
       {adding?<AddEmployee key={today} save={async cmd=>{if(await refresh(cmd)){setDay(today);setQ('');back()}}} today={today}/>:
       person?<Profile key={id+month} person={person} day={day} today={today} setDay={setDay} save={async cmd=>{

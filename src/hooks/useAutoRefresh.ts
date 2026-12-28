@@ -26,26 +26,27 @@ export function useAutoRefresh(refresh:()=>void, enabled=true, interval=5000){
   },[enabled,interval]);
 }
 
-// Only run on the idle home screen. Cancel if the user starts working.
-export function useReleaseCheck(idle:boolean){
-  const pending=useRef<AbortController|null>(null);
-  useEffect(()=>()=>pending.current?.abort(),[idle]);
+// A release check never replaces a draft, a scan, or a pending save.
+export function useReleaseCheck(tab:string,blocked:boolean){
+  const pending=useRef(false);
+  const current=import.meta.env.VITE_RELEASE;
+  const state=useRef({tab,blocked});
+  useEffect(()=>{state.current={tab,blocked}});
   useAutoRefresh(async()=>{
-    const selector='script[type="module"][src^="/assets/index-"]';
-    const current=document.querySelector(selector)?.getAttribute('src');
-    if(!current || sessionStorage.getItem('lastReleaseCheck')===current)return;
-    const controller=new AbortController();
-    pending.current?.abort();
-    pending.current=controller;
+    if(pending.current)return;
+    pending.current=true;
     try{
-      const response=await fetch('/',{cache:'no-store',signal:controller.signal});
+      const response=await fetch('/release.json',{cache:'no-store',signal:AbortSignal.timeout(8000)});
       if(!response.ok || response.redirected)return;
-      const html=new DOMParser().parseFromString(await response.text(),'text/html');
-      const next=html.querySelector(selector)?.getAttribute('src');
-      if(next && next!==current && !controller.signal.aborted && !document.hidden){
-        sessionStorage.setItem('lastReleaseCheck',current);
-        location.reload();
-      }
-    }catch{/* Keep the working version when offline. */}
-  },idle && import.meta.env.PROD,120000);
+      const {release}=await response.json();
+      if(typeof release!=='string' || !release || release===current || document.hidden)return;
+      const screen=state.current;
+      if(screen.blocked || document.querySelector('main form, [aria-busy="true"], [data-hold-release="true"], [role="dialog"], details[open], input:focus, textarea:focus, select:focus'))return;
+      if(sessionStorage.getItem('lastReleaseCheck')===release)return;
+      sessionStorage.setItem('lastReleaseCheck',release);
+      sessionStorage.setItem('resumeTab',screen.tab);
+      location.reload();
+    }catch{/* Keep the working version while offline. */}
+    finally{pending.current=false}
+  },import.meta.env.PROD);
 }
