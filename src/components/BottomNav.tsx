@@ -22,12 +22,13 @@ function Tabs({activeTab,onNavigate}:Props){
 export function BottomNav(props:Props){
   return <nav aria-label="Mobile footer navigation" className="fixed inset-x-0 bottom-0 z-40 md:hidden grid grid-cols-4 border-t border-line bg-surface pb-safe"><Tabs {...props}/></nav>;
 }
-export function TopBar(props:Props){
+export function TopBar(props:Props & {children:React.ReactNode}){
   return <header className="sticky top-0 z-30 bg-paper border-b border-line">
     <div className="mx-auto max-w-6xl px-4 flex justify-between items-center min-h-14">
       <button className="min-h-12 font-display text-2xl font-semibold" onClick={()=>props.onNavigate('employees')}><Brand/></button>
       <nav className="hidden md:flex gap-6" aria-label="Main navigation"><Tabs {...props}/></nav>
-      <button aria-label="Account and settings" onClick={()=>props.onNavigate('settings')} className="h-11 w-11 rounded-full bg-accent-tint text-accent grid place-items-center"><CircleUserRound size={26}/></button>
+      <div className="flex items-center gap-2">{props.children}
+      <button aria-label="Account and settings" onClick={()=>props.onNavigate('settings')} className="h-11 w-11 rounded-full bg-accent-tint text-accent grid place-items-center"><CircleUserRound size={26}/></button></div>
     </div>
   </header>;
 }

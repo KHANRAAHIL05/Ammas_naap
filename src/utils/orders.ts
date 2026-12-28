@@ -1,10 +1,10 @@
 import type { CustomerRecord } from '../types/ledger';
 export const filters = ['All','Pending','Overdue','Delivered'] as const;
-export function orderState(record:CustomerRecord,today:string,time='00:00') {
+export function orderState(record:Pick<CustomerRecord,'status'|'deliveryOn'|'deliveryTime'>,today:string,time='00:00') {
   if (record.status==='Delivered') return 'Delivered';
   return record.deliveryOn &&  (record.deliveryOn<today || (record.deliveryOn===today && record.deliveryTime && record.deliveryTime<time)) ? 'Overdue' : 'Pending';
 }
-export function dueLabel(record:CustomerRecord,today:string,time='00:00') {
+export function dueLabel(record:Pick<CustomerRecord,'status'|'deliveryOn'|'deliveryTime'>,today:string,time='00:00') {
   if (record.status==='Delivered') return 'Delivered';
   if (!record.deliveryOn) return 'No due date';
   const days=(Date.parse(record.deliveryOn)-Date.parse(today))/86400000;

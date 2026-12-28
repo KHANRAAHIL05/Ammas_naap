@@ -1,3 +1,4 @@
+import {OrderAlerts} from './components/OrderAlerts';
 import type {Employee} from './utils/employees';
 import type {Receipt} from './utils/receipt';
 import {useReleaseCheck} from './hooks/useAutoRefresh';
@@ -26,6 +27,8 @@ export default function App() {
     sessionStorage.removeItem('resumeTab');
     return ['employees','calendar','directory','orders','records','more','settings'].includes(tab)?tab:'employees';
   });
+  const [orderKey,setOrderKey]=useState(0);
+  const [focusOrder,setFocusOrder]=useState<number>();
   const returnTab = useRef<AppTab>('records');
   const [selectedRecord, setSelectedRecord] = useState<CustomerRecord | null>(null);
   // These snapshots live only for the signed-in App instance.
@@ -76,6 +79,7 @@ export default function App() {
 
   const [homeKey,setHomeKey]=useState(0);
   const handleNavigate = useCallback((tab: AppTab) => {
+    setFocusOrder(undefined);
     if(tab==='employees') setHomeKey(n=>n+1);
     if (tab !== 'new') {
       setEditingRecord(null);
@@ -158,7 +162,12 @@ export default function App() {
       <TopBar
         activeTab={activeTab}
         onNavigate={handleNavigate}
-      />
+      >
+        <OrderAlerts draft={['scan','contacts','new'].includes(activeTab)} records={liveList?records:undefined} open={serial=>{
+          handleNavigate('orders');
+          setFocusOrder(serial);setOrderKey(k=>k+1);
+        }}/>
+      </TopBar>
 
       <main className="flex-1 pb-24 md:pb-12">
         {busy && ready && <div role="status" className="fixed inset-0 z-[110] grid place-items-center bg-black/25"><span className="bg-surface rounded-xl p-5">Syncing…</span></div>}
@@ -209,7 +218,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'orders' && <OrdersView records={records} open={setSelectedRecord} refresh={refresh}
+        {activeTab === 'orders' && <OrdersView key={orderKey} serial={focusOrder} records={records} open={setSelectedRecord} refresh={refresh}
           save={async order=>{
             const ok=await updateRecord(order.id,order);
             if(ok) showToast('#'+order.serialNumber+(order.status==='Delivered'?' marked delivered':' rescheduled'));

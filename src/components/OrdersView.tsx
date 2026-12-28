@@ -5,13 +5,14 @@ import {displayDate,indiaDay,indiaTime,displayTime} from '../utils/delivery';
 import {searchRecords} from '../utils/ledgerMath';
 import {canExtend,filters,orderState,dueLabel,byDeadline} from '../utils/orders';
 
-export function OrdersView({records,open,refresh,save}:{
+export function OrdersView({records,open,refresh,save,serial}:{
+  serial?:number;
   save:(record:CustomerRecord)=>Promise<boolean>,records:CustomerRecord[],open:(record:CustomerRecord)=>void,refresh:()=>void
 }) {
   const [clock,setClock]=useState(()=>new Date());
   const today=indiaDay(clock), time=indiaTime(clock);
   const [filter,setFilter]=useState<typeof filters[number]>('All');
-  const [query,setQuery]=useState('');
+  const [query,setQuery]=useState(serial?'#'+serial:'');
   const [limit,setLimit]=useState(40);
   useEffect(()=>{
     const update=()=>setClock(new Date());
@@ -19,7 +20,7 @@ export function OrdersView({records,open,refresh,save}:{
     document.addEventListener('visibilitychange',update);
     return ()=>{ clearInterval(timer); document.removeEventListener('visibilitychange',update); };
   },[]);
-  const matches=useMemo(()=>searchRecords(records,query).sort(byDeadline),[records,query]);
+  const matches=useMemo(()=>/^#\d+$/.test(query)?records.filter(r=>r.serialNumber===Number(query.slice(1))):searchRecords(records,query).sort(byDeadline),[records,query]);
   const shown=matches.filter(r=>filter==='All'||orderState(r,today,time)===filter);
   return <section className="mx-auto max-w-6xl px-4 pt-5 space-y-4">
     <header className="flex items-center justify-between">

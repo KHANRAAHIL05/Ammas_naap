@@ -1,6 +1,6 @@
 import {receipt} from './src/utils/receipt.js';
 import {validCommand} from './src/utils/employees.js';
-import { orderError } from './src/utils/delivery.js';
+import { indiaDay, orderError } from './src/utils/delivery.js';
 import { authUrl, publishableKey } from './src/authConfig.js';
 import { randomUUID } from 'node:crypto';
 import type { Express } from 'express';
@@ -127,6 +127,17 @@ export function installLedger(app: Express) {
     try {
       if (!req.is('application/json')) throw new Failure(415,'JSON required.');
       const {action, record, id, updatedAt, items, expected} = req.body || {};
+      if(action==='orderAlerts'){
+        const end=indiaDay(new Date(Date.now()+7*86400000));
+        const page:{total?:number}={};
+        const rows=await db('customer_records?select=serial_number,name,status,delivery_on,delivery_time'+
+          '&status=neq.Delivered&delivery_on=lte.'+end+
+          '&order=delivery_on.asc,delivery_time.asc.nullslast,serial_number.desc&limit=50','GET',undefined,page);
+        return res.json({total:page.total??rows.length,items:rows.map(row=>({
+          serialNumber:row.serial_number,name:row.name||'',status:row.status,
+          deliveryOn:row.delivery_on,deliveryTime:row.delivery_time?.toString().slice(0,5)
+        }))});
+      }
       if(action==='billHistory'){
         const offset=req.body.offset??0;
         if(!Number.isSafeInteger(offset)||offset<0) throw new Failure(400,'Invalid page.');

@@ -64,6 +64,12 @@ test('ledger routes enforce family authorization, serial pagination and conflict
     if (target.pathname.endsWith('silai_restore_v1')) return new Response(null,{status:204});
     if (target.searchParams.get('id')==='eq.missing') return Response.json([]);
     if (opts?.method==='PATCH' && target.searchParams.get('updated_at')!=='eq.2026-01-02') return Response.json([]);
+    if(target.searchParams.get('limit')==='50'){
+      assert.equal(target.searchParams.get('status'),'neq.Delivered');
+      assert.match(target.searchParams.get('delivery_on')!,/^lte\.\d{4}-\d{2}-\d{2}$/);
+      assert.equal(target.searchParams.get('select'),'serial_number,name,status,delivery_on,delivery_time');
+      return Response.json([{...row,delivery_on:'2026-12-28',delivery_time:'13:30'}],{headers:{'Content-Range':'0-0/1'}});
+    }
     if(target.searchParams.get('limit')==='500'){
       listReads++;
       assert.equal(new Headers(opts?.headers).get('prefer'),'count=exact');
@@ -75,6 +81,9 @@ test('ledger routes enforce family authorization, serial pagination and conflict
   assert.equal((await send({action:'employees',cmd:{op:'invalid'}})).status,400);
   assert.deepEqual(await (await send({action:'list'})).json(),[record]);
   assert.equal(listReads,1);
+  assert.deepEqual(await (await send({action:'orderAlerts'})).json(),{total:1,items:[{
+    serialNumber:3462,name:'Example',status:'Ready',deliveryOn:'2026-12-28',deliveryTime:'13:30'
+  }]});
   for(const action of ['add','edit','delete']){
     assert.deepEqual(await (await send({action,record,id:record.id,updatedAt:record.updatedAt})).json(),record);
   }
