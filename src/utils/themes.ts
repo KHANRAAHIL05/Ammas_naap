@@ -1,4 +1,4 @@
-export type AppThemeId = 'sage' | 'blush' | 'lavender' | 'sandal' | 'night';
+export type AppThemeId = 'sage' | 'blush' | 'lavender' | 'sandal' | 'night' | 'maroon' | 'ocean' | 'saffron' | 'midnight' | 'mocha';
 
 export interface AppThemeOption {
   id: AppThemeId;
@@ -16,6 +16,11 @@ export const APP_THEMES: AppThemeOption[] = [
   { id: 'lavender', label: 'Lavender', swatchBg: '#F7F6FB', swatchAccent: '#5E4D8A', themeColor: '#5E4D8A' },
   { id: 'sandal', label: 'Sandal', swatchBg: '#FBF8F3', swatchAccent: '#8A5E36', themeColor: '#8A5E36' },
   { id: 'night', label: 'Night', swatchBg: '#121716', swatchAccent: '#63B3A5', themeColor: '#121716' },
+  { id: 'maroon', label: 'Maroon', swatchBg: '#FAF9F6', swatchAccent: '#7B2438', themeColor: '#7B2438' },
+  { id: 'ocean', label: 'Ocean', swatchBg: '#F1F8FF', swatchAccent: '#075A98', themeColor: '#075A98' },
+  { id: 'saffron', label: 'Saffron', swatchBg: '#FFF9ED', swatchAccent: '#9B4100', themeColor: '#9B4100' },
+  { id: 'midnight', label: 'Midnight', swatchBg: '#0D1427', swatchAccent: '#8FC7FF', themeColor: '#0D1427' },
+  { id: 'mocha', label: 'Mocha', swatchBg: '#1D1613', swatchAccent: '#F3BB7D', themeColor: '#1D1613' },
 ];
 
 export function loadSavedTheme(): AppThemeId {

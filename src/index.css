@@ -159,6 +159,131 @@
   --theme-danger-border: #5E3434;
 }
 
+:root[data-theme="maroon"] {
+  color-scheme: light;
+  --theme-paper: #FAF9F6;
+  --theme-surface: #FFFFFF;
+  --theme-surface-muted: #F7EFED;
+  --theme-surface-subtle: #F0E3E1;
+  --theme-line: #E4D4D3;
+  --theme-line-strong: #BEA6A7;
+  --theme-ink: #241B1C;
+  --theme-ink-muted: #574246;
+  --theme-ink-soft: #69545A;
+  --theme-ink-placeholder: #725A60;
+  --theme-accent: #7B2438;
+  --theme-accent-dark: #581628;
+  --theme-accent-tint: #F8E7EA;
+  --theme-accent-tint-border: #E7BFC8;
+  --theme-accent-tint-text: #64192B;
+  --theme-accent-fg: #FFFFFF;
+  --theme-gold: #82511B;
+  --theme-forest: #166146;
+  --theme-danger: #9F2A2A;
+  --theme-danger-bg: #FFF0F0;
+  --theme-danger-border: #E5C5C5;
+}
+
+:root[data-theme="ocean"] {
+  color-scheme: light;
+  --theme-paper: #F1F8FF;
+  --theme-surface: #FFFFFF;
+  --theme-surface-muted: #E7F2FC;
+  --theme-surface-subtle: #DBECFA;
+  --theme-line: #CDDFF1;
+  --theme-line-strong: #A3B9CF;
+  --theme-ink: #102840;
+  --theme-ink-muted: #34526A;
+  --theme-ink-soft: #425E78;
+  --theme-ink-placeholder: #49647D;
+  --theme-accent: #075A98;
+  --theme-accent-dark: #054271;
+  --theme-accent-tint: #DDEFFF;
+  --theme-accent-tint-border: #AECEEA;
+  --theme-accent-tint-text: #083F70;
+  --theme-accent-fg: #FFFFFF;
+  --theme-gold: #82511B;
+  --theme-forest: #166146;
+  --theme-danger: #9F2A2A;
+  --theme-danger-bg: #FFF0F0;
+  --theme-danger-border: #E5C5C5;
+}
+
+:root[data-theme="saffron"] {
+  color-scheme: light;
+  --theme-paper: #FFF9ED;
+  --theme-surface: #FFFFFF;
+  --theme-surface-muted: #FFF0D6;
+  --theme-surface-subtle: #FBE4BD;
+  --theme-line: #EFD6B1;
+  --theme-line-strong: #C9A679;
+  --theme-ink: #321E10;
+  --theme-ink-muted: #684324;
+  --theme-ink-soft: #734C2E;
+  --theme-ink-placeholder: #795331;
+  --theme-accent: #9B4100;
+  --theme-accent-dark: #763000;
+  --theme-accent-tint: #FFE8C2;
+  --theme-accent-tint-border: #F1BE7C;
+  --theme-accent-tint-text: #702D00;
+  --theme-accent-fg: #FFFFFF;
+  --theme-gold: #82511B;
+  --theme-forest: #166146;
+  --theme-danger: #9F2A2A;
+  --theme-danger-bg: #FFF0F0;
+  --theme-danger-border: #E5C5C5;
+}
+
+:root[data-theme="midnight"] {
+  color-scheme: dark;
+  --theme-paper: #0D1427;
+  --theme-surface: #162039;
+  --theme-surface-muted: #1C2B47;
+  --theme-surface-subtle: #233654;
+  --theme-line: #334564;
+  --theme-line-strong: #536987;
+  --theme-ink: #F4F8FF;
+  --theme-ink-muted: #C6D6ED;
+  --theme-ink-soft: #B1C1DD;
+  --theme-ink-placeholder: #A3B6D7;
+  --theme-accent: #8FC7FF;
+  --theme-accent-dark: #B5DAFF;
+  --theme-accent-tint: #1C3556;
+  --theme-accent-tint-border: #42668C;
+  --theme-accent-tint-text: #CDE7FF;
+  --theme-accent-fg: #091F39;
+  --theme-gold: #F4CA86;
+  --theme-forest: #8CD9B5;
+  --theme-danger: #FFA8AF;
+  --theme-danger-bg: #41212B;
+  --theme-danger-border: #894356;
+}
+
+:root[data-theme="mocha"] {
+  color-scheme: dark;
+  --theme-paper: #1D1613;
+  --theme-surface: #2A211D;
+  --theme-surface-muted: #392B25;
+  --theme-surface-subtle: #42332B;
+  --theme-line: #503E35;
+  --theme-line-strong: #775E50;
+  --theme-ink: #FFF6EA;
+  --theme-ink-muted: #E6D4C4;
+  --theme-ink-soft: #D5BEAC;
+  --theme-ink-placeholder: #C6AE9D;
+  --theme-accent: #F3BB7D;
+  --theme-accent-dark: #FBD5A7;
+  --theme-accent-tint: #483224;
+  --theme-accent-tint-border: #785334;
+  --theme-accent-tint-text: #FFDFC0;
+  --theme-accent-fg: #311B09;
+  --theme-gold: #F4CA86;
+  --theme-forest: #8CD9B5;
+  --theme-danger: #FFA8AF;
+  --theme-danger-bg: #41212B;
+  --theme-danger-border: #894356;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
