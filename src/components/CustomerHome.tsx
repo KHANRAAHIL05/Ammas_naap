@@ -6,9 +6,9 @@ import {rupees} from '../utils/bill';
 import {displayDate} from '../utils/delivery';
 import type {Receipt} from '../utils/receipt';
 
-export function CustomerHome({make,add}:{make:()=>void;add:()=>void}){
-  const [rows,setRows]=useState<Receipt[]>([]);
-  const [busy,setBusy]=useState(true);
+export function CustomerHome({make,add,cache}:{cache:{current:Receipt[]|null};make:()=>void;add:()=>void}){
+  const [rows,setRows]=useState<Receipt[]>(()=>cache.current??[]);
+  const [busy,setBusy]=useState(!cache.current);
   const [error,setError]=useState(false);
   const [more,setMore]=useState(false);
   const pending=useRef(false);
@@ -20,6 +20,7 @@ export function CustomerHome({make,add}:{make:()=>void;add:()=>void}){
       const response=await readLedger({action:'billHistory',offset});
       if(!response.ok) throw Error();
       const list:Receipt[]=await response.json();
+      if(!offset)cache.current=list;
       setError(false);
       if(background && rows.length>40 && list.length===40){
         setRows(old=>[...list,...old.filter(item=>!list.some(x=>x.id===item.id))]);
@@ -29,7 +30,7 @@ export function CustomerHome({make,add}:{make:()=>void;add:()=>void}){
       setRows(old=>offset?[...old,...list.filter(item=>!old.some(x=>x.id===item.id))]:list);
     }catch{setError(true)}finally{pending.current=false;setBusy(false)}
   }
-  useEffect(()=>{void load()},[]);
+  useEffect(()=>{void load(0,!!cache.current)},[]);
   useAutoRefresh(()=>void load(0,true));
   const action='flex gap-2 items-center justify-center min-h-14 font-bold rounded-xl ';
   return <section className="mx-auto max-w-6xl px-4 py-6 space-y-5">

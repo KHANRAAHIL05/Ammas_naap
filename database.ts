@@ -64,19 +64,23 @@ function databaseKey() {
   return process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 }
 
-export async function db(path: string, method = 'GET', body?: unknown): Promise<Row[]> {
+export async function db(path: string, method = 'GET', body?: unknown, page?:{total?:number}): Promise<Row[]> {
   const url = (process.env.SUPABASE_URL || authUrl).trim().replace(/\/$/, '');
   const key = databaseKey();
   if (!url || !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) || !key)
     throw new Failure(503, 'Check SUPABASE_URL and SUPABASE_SECRET_KEY in .env and restart.');
   const response = await fetch(url + '/rest/v1/' + path, {
     method, redirect: 'error', signal: AbortSignal.timeout(20000),
-    headers: {apikey:key, ...(key.startsWith('eyJ') ? {Authorization:'Bearer '+key} : {}), 'Content-Type':'application/json', Prefer:'return=representation'},
+    headers: {apikey:key, ...(key.startsWith('eyJ') ? {Authorization:'Bearer '+key} : {}), 'Content-Type':'application/json', Prefer:page?'count=exact':'return=representation'},
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (response.status === 409) throw new Failure(409, 'Duplicate serial or newer records. Refresh before retrying.');
   if (response.status === 400) throw new Failure(400, 'Check field lengths and backup format.');
   if (!response.ok) throw new Failure(502, 'Database request failed (' + response.status + '). Check server settings.');
+  if(page){
+    const total=response.headers.get('content-range')?.split('/')[1];
+    if(total && /^\d+$/.test(total))page.total=Number(total);
+  }
   return response.status === 204 ? [] : await response.json();
 }
 
@@ -146,14 +150,16 @@ export function installLedger(app: Express) {
       }
       if (action === 'list') {
         const records: CustomerRecord[] = [];
+        const page:{total?:number}={};
         let before = 2147483648;
         for (;;) {
           const rows = await db('customer_records?order=serial_number.desc&limit=500' +
-            (records.length ? '&serial_number=lt.' + before : ''));
+            (records.length ? '&serial_number=lt.' + before : ''),'GET',undefined,records.length?undefined:page);
           if (!rows.length) break;
           records.push(...rows.map(fromRow));
           const last = records[records.length-1].serialNumber;
           if (!(last < before)) throw new Failure(502,'Invalid page of records.');
+          if(page.total!==undefined && records.length>=page.total)break;
           before = last;
         }
         return res.json(records);

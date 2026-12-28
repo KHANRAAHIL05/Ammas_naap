@@ -1,3 +1,5 @@
+import type {Employee} from './utils/employees';
+import type {Receipt} from './utils/receipt';
 import {useReleaseCheck} from './hooks/useAutoRefresh';
 import {Brand} from './components/Brand';
 import { EmployeesView,CustomerList } from './components/EmployeesView';
@@ -26,6 +28,9 @@ export default function App() {
   });
   const returnTab = useRef<AppTab>('records');
   const [selectedRecord, setSelectedRecord] = useState<CustomerRecord | null>(null);
+  // These snapshots live only for the signed-in App instance.
+  const [staffCache]=useState(()=>new Map<string,Employee[]>());
+  const bills=useRef<Receipt[]|null>(null);
   const needsLedger=['directory','orders','new','contacts','settings'].includes(activeTab);
   const liveList=!selectedRecord && ['directory','orders'].includes(activeTab);
   const {
@@ -158,8 +163,8 @@ export default function App() {
       <main className="flex-1 pb-24 md:pb-12">
         {busy && ready && <div role="status" className="fixed inset-0 z-[110] grid place-items-center bg-black/25"><span className="bg-surface rounded-xl p-5">Syncing…</span></div>}
         {error && <div role="alert" className="fixed top-4 inset-x-4 z-[120] mx-auto max-w-lg bg-surface text-danger border rounded-2xl shadow-lg p-4">{error} <button className="min-h-[44px] px-3 font-bold" onClick={dismiss}>Dismiss</button></div>}
-        {activeTab==='employees' && <EmployeesView key={homeKey}/>}
-        {activeTab==='calendar' && <EmployeesView calendarOnly/>}
+        {activeTab==='employees' && <EmployeesView cache={staffCache} key={homeKey}/>}
+        {activeTab==='calendar' && <EmployeesView cache={staffCache} calendarOnly/>}
         {activeTab==='more' && <section className="mx-auto max-w-xl px-4 py-6 space-y-3">
           <h1 className="font-display font-semibold text-3xl">More</h1>
           {([
@@ -181,7 +186,7 @@ export default function App() {
             }}>Import {localMissing} local records</button>}
         </div>}
         {activeTab==='directory' && <CustomerList records={records} open={setSelectedRecord}/>}
-        {activeTab==='records' && <CustomerHome make={()=>handleNavigate('contacts')} add={()=>handleStartNew()}/>}
+        {activeTab==='records' && <CustomerHome cache={bills} make={()=>handleNavigate('contacts')} add={()=>handleStartNew()}/>}
 
         {activeTab === 'new' && (
           <EntryFormView

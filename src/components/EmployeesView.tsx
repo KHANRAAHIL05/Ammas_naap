@@ -50,14 +50,15 @@ async function request(cmd:Command):Promise<Employee[]>{
   return res.json();
 }
 
-export function EmployeesView({calendarOnly=false}:{calendarOnly?:boolean}){
+export function EmployeesView({calendarOnly=false,cache}:{calendarOnly?:boolean;cache:Map<string,Employee[]>}){
   const [today,setToday]=useState(()=>indiaDay());
   const [day,setDay]=useState(today);
   const [q,setQ]=useState('');
   const [id,select]=useState('');
   const [adding,setAdding]=useState(false);
-  const [staff,setStaff]=useState<Employee[]>([]);
-  const [loaded,setLoaded]=useState('');
+  const month=day.slice(0,7);
+  const [staff,setStaff]=useState<Employee[]>(()=>cache.get(month)??[]);
+  const [loaded,setLoaded]=useState(()=>cache.has(month)?month:'');
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   const version=useRef(0);
@@ -70,13 +71,17 @@ export function EmployeesView({calendarOnly=false}:{calendarOnly?:boolean}){
     try{
       const data=await request(cmd);
       if(v!==version.current) return false;
+      if(cmd.op!=='list')cache.clear();
+      cache.set(cmd.date.slice(0,7),data);
       setError('');setStaff(data);setLoaded(cmd.date.slice(0,7));
       return true;
     }catch(e){if(v===version.current)setError((e as Error).message);return false;}
     finally{if(v===version.current){syncing.current=false;setBusy(false);}}
   };
-  const month=day.slice(0,7);
-  useEffect(()=>{void refresh({op:'list',date:month+'-01'})},[month]);
+  useEffect(()=>{
+    void refresh({op:'list',date:month+'-01'},loaded===month);
+    return ()=>{version.current++;syncing.current=false};
+  },[month]);
   useEffect(()=>{
     const tick=()=>{
       const next=indiaDay();
