@@ -1,6 +1,6 @@
 import {useEffect,useRef} from 'react';
 
-export function useAutoRefresh(refresh:()=>void, enabled=true, interval=30000){
+export function useAutoRefresh(refresh:()=>void, enabled=true, interval=5000){
   const latest=useRef(refresh);
   useEffect(()=>{latest.current=refresh});
   useEffect(()=>{
