@@ -1,4 +1,4 @@
-export type AppThemeId = 'sage' | 'blush' | 'lavender' | 'sandal' | 'night' | 'maroon' | 'ocean' | 'saffron' | 'midnight' | 'mocha';
+export type AppThemeId = 'sage' | 'blush' | 'lavender' | 'sandal' | 'night' | 'maroon' | 'ocean' | 'saffron' | 'midnight' | 'mocha' | 'black-white' | 'white-black';
 
 export interface AppThemeOption {
   id: AppThemeId;
@@ -21,6 +21,8 @@ export const APP_THEMES: AppThemeOption[] = [
   { id: 'saffron', label: 'Saffron', swatchBg: '#FFF9ED', swatchAccent: '#9B4100', themeColor: '#9B4100' },
   { id: 'midnight', label: 'Midnight', swatchBg: '#0D1427', swatchAccent: '#8FC7FF', themeColor: '#0D1427' },
   { id: 'mocha', label: 'Mocha', swatchBg: '#1D1613', swatchAccent: '#F3BB7D', themeColor: '#1D1613' },
+  { id: 'black-white', label: 'Black & White', swatchBg: '#000000', swatchAccent: '#FFFFFF', themeColor: '#000000' },
+  { id: 'white-black', label: 'White & Black', swatchBg: '#FFFFFF', swatchAccent: '#000000', themeColor: '#FFFFFF' },
 ];
 
 export function loadSavedTheme(): AppThemeId {

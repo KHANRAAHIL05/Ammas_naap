@@ -12,7 +12,7 @@ export function ThemePicker({ currentTheme, onSelectTheme, compact = false }: Th
     <div
       role="radiogroup"
       aria-label="Choose app color theme"
-      className={compact ? 'grid grid-cols-2 gap-2 sm:grid-cols-5' : 'grid grid-cols-2 gap-2.5 sm:grid-cols-5'}
+      className={compact ? 'grid grid-cols-2 gap-2 sm:grid-cols-4' : 'grid grid-cols-2 gap-2.5 sm:grid-cols-4'}
     >
       {APP_THEMES.map((theme) => {
         const isActive = currentTheme === theme.id;
@@ -42,7 +42,7 @@ export function ThemePicker({ currentTheme, onSelectTheme, compact = false }: Th
                 </span>
               )}
             </span>
-            <span className="whitespace-nowrap">{theme.label}</span>
+            <span className="leading-tight">{theme.label}</span>
           </button>
         );
       })}
