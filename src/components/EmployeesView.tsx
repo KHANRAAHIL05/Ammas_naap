@@ -3,7 +3,7 @@ import {ArrowLeft,ChevronRight,ChevronLeft,Plus,Search,CalendarDays,Phone,Check,
 import {useAutoRefresh} from '../hooks/useAutoRefresh';
 import {auth,authorizedFetch,readLedger} from '../auth';
 import {indiaDay,displayDate} from '../utils/delivery';
-import {money,paise,payroll,validCommand,type Command,type Employee} from '../utils/employees';
+import {money,paise,leave,payroll,validCommand,type Command,type Employee} from '../utils/employees';
 import type {CustomerRecord} from '../types/ledger';
 import {searchRecords} from '../utils/ledgerMath';
 
@@ -107,15 +107,15 @@ export function EmployeesView({calendarOnly=false,cache}:{calendarOnly?:boolean;
   const back=()=>{setAdding(false);select('');setError('');window.scrollTo(0,0)};
   useAutoRefresh(()=>{if(!document.querySelector('main form'))void refresh({op:'list',date:day},true)},!adding);
   const load=()=>refresh({op:'list',date:day});
-  const mark=(p:Employee,m:'A'|'P')=>refresh({op:'mark',employee:p.id,date:day,mark:m});
-  const buttons=(p:Employee)=><div className="flex gap-2">
-    {(['A','P'] as const).map(m=>{
+  const mark=(p:Employee,m:'A'|'P'|'H')=>refresh({op:'mark',employee:p.id,date:day,mark:m});
+  const buttons=(p:Employee,full=false)=><div className={full?"grid grid-cols-3 gap-2 w-full":"flex gap-2"}>
+    {(['A','H','P'] as const).map(m=>{
       const active=p.marks[day]===m;
-      return <button type="button" key={m} aria-label={(m==='P'?'Present':'Absent')+' '+p.name} aria-pressed={active}
-        onClick={()=>{if(!active)void mark(p,m)}} className={'w-[52px] h-[52px] inline-flex items-center justify-center rounded-xl font-bold text-xl border '+
-        (m==='P'?(active?'bg-[#176247] border-[#176247] text-white':'bg-[#eff9f3] text-[#155638] border-[#a0cab5]'):
+      return <button type="button" key={m} aria-label={(m==='P'?'Present':m==='H'?'Half day':'Absent')+' '+p.name} aria-pressed={active}
+        onClick={()=>{if(!active)void mark(p,m)}} className={(full?'w-full text-sm ':'w-[46px] text-xl ')+'h-[52px] inline-flex items-center justify-center rounded-xl font-bold border '+
+        (m==='H'?(active?'bg-accent text-accent-fg':'bg-accent-tint text-accent border-accent'):m==='P'?(active?'bg-[#176247] border-[#176247] text-white':'bg-[#eff9f3] text-[#155638] border-[#a0cab5]'):
         (active?'bg-[#a22f3d] border-[#a22f3d] text-white':'bg-[#fff4f2] text-[#982534] border-[#eab6b1]'))}>
-        {active&&<Check size={15}/>}{m}</button>
+        {active&&!full&&<Check size={15}/>}{full?({A:'Absent',H:'Half day',P:'Present'}[m]):m}</button>
     })}
   </div>;
   return <section className={page}>
@@ -133,7 +133,7 @@ export function EmployeesView({calendarOnly=false,cache}:{calendarOnly?:boolean;
         const ok=await refresh(cmd);
         if(ok && cmd.op==='archive')back();
         return ok;
-      }} buttons={buttons(person)} loaded={loaded===month}/>:
+      }} buttons={buttons(person,true)} loaded={loaded===month}/>:
       <>
         <div className="flex items-center justify-between gap-2">
           <h1 className="font-display font-semibold text-[28px] leading-tight">{calendarOnly?'Employee calendar':'Welcome back'}</h1>
@@ -154,14 +154,14 @@ export function EmployeesView({calendarOnly=false,cache}:{calendarOnly?:boolean;
           <button className={primary+' text-sm'} onClick={()=>setAdding(true)}><Plus size={18}/>Add employee</button>}
         </div>
         {!calendarOnly&&<div className="flex items-center justify-between text-sm font-medium">
-          <span>A · Absent　 P · Present</span>
+          <span>A Absent · H Half day · P Present</span>
           <button className="min-h-11 px-1 text-accent flex items-center gap-1" onClick={load}><RefreshCw size={15}/>Refresh</button>
         </div>}
         {loaded!==month?(busy&&<p>Loading employees…</p>):!people.length?<p className={card}>{staff.length?'No matching employees.':'No employees yet. Add an employee from the Employees tab.'}</p>:
         <div className="space-y-3">{people.map(p=><div className={card+' flex items-center gap-2 !p-3'} key={p.id}>
           <button onClick={()=>{select(p.id);window.scrollTo(0,0)}} className="flex min-h-[52px] flex-1 min-w-0 items-center justify-between text-left">
             <span className="min-w-0"><strong className="block text-lg break-words">{p.name}</strong>
-              <span className="text-sm text-ink-muted">{calendarOnly?'View calendar':p.marks[day]==='P'?'Present':p.marks[day]==='A'?'Absent':'Unmarked'}</span></span>
+              <span className="text-sm text-ink-muted">{calendarOnly?'View calendar':p.marks[day]==='P'?'Present':p.marks[day]==='A'?'Absent':p.marks[day]==='H'?'Half day':'Unmarked'}</span></span>
             <ChevronRight className="shrink-0 text-ink-muted" size={19}/>
           </button>
           {!calendarOnly&&buttons(p)}
@@ -195,6 +195,7 @@ function Profile({person:p,day,today,setDay,save,buttons,loaded}:{
   const [date,setDate]=useState(day);
   const [removing,setRemoving]=useState('');
   const [requestId,setRequestId]=useState('');
+  const off=leave(p);
   const {balance,total,present,absent}=payroll(p);
   const start=day.slice(0,7)+'-01';
   const next=moveMonth(day,1);
@@ -217,6 +218,8 @@ function Profile({person:p,day,today,setDay,save,buttons,loaded}:{
     {!loaded?<p>Loading month…</p>:<>
       <div className="rounded-2xl bg-accent text-accent-fg p-5 space-y-3">
         <div className="flex flex-wrap justify-between"><span>Monthly salary</span><strong>{p.salary?money(p.salary):'Not set'}</strong></div>
+        <div className="flex flex-wrap justify-between"><span>Unpaid off · {off.unpaid} days</span><strong>−{money(off.deduction)}</strong></div>
+        <div className="flex flex-wrap justify-between"><span>Paid off · {off.paid} days</span><span>{off.half} half days</span></div>
         <div className="flex flex-wrap justify-between"><span>Advances</span><strong>{money(total)}</strong></div>
         <div className="border-t border-current/30 pt-3 flex items-center flex-wrap justify-between">
           <span>{balance!==null&&balance<0?'Overpaid':'Remaining pay'}</span>
@@ -241,13 +244,13 @@ function Profile({person:p,day,today,setDay,save,buttons,loaded}:{
       </form>}
       <section className={card+' space-y-3 !px-2'}>
         <h2 className="px-2 font-display text-xl font-semibold">Attendance & advances</h2>
-        <p className="px-2 text-sm">{present} present · {absent} absent · ₹ advance</p>
+        <p className="px-2 text-sm">{present} present · {absent} absent · {off.half} half days · ₹ advance</p>
         <div className="grid grid-cols-7 gap-y-1 text-center">
           {['Su','Mo','Tu','We','Th','Fr','Sa'].map(n=><span key={n} className="text-sm text-ink-muted">{n}</span>)}
           {days.map((d,i)=>{
             const mark=p.marks[d],paid=p.advances.some(a=>a.day===d);
             return <button key={d} style={i===0?{gridColumnStart:new Date(start).getUTCDay()+1}:undefined}
-              aria-label={displayDate(d)+(mark==='P'?' present':mark==='A'?' absent':' unmarked')+(paid?' advance':'')}
+              aria-label={displayDate(d)+(mark==='P'?' present':mark==='A'?' absent':mark==='H'?' half day':' unmarked')+(paid?' advance':'')}
               disabled={d>today} aria-pressed={d===day} onClick={()=>{setDay(d);setMode('')}}
               className={'min-h-[50px] rounded-xl disabled:opacity-35 aria-pressed:ring-2 ring-inset ring-accent '+(d===day?'bg-accent-tint':'')}>
               <span className="block">{i+1}</span>
@@ -256,7 +259,7 @@ function Profile({person:p,day,today,setDay,save,buttons,loaded}:{
           })}
         </div>
         <div className="flex flex-wrap gap-2 justify-between items-center border-t border-line px-2 pt-3">
-          <div><strong>{displayDate(day)}</strong><p className="text-sm">{p.marks[day]==='P'?'Present':p.marks[day]==='A'?'Absent':'Unmarked'}</p></div>
+          <div><strong>{displayDate(day)}</strong><p className="text-sm">{p.marks[day]==='P'?'Present':p.marks[day]==='A'?'Absent':p.marks[day]==='H'?'Half day':'Unmarked'}</p></div>
           {buttons}
         </div>
         <p className="px-2 text-sm">{selected.length?'Paid on this day · '+money(selected.reduce((sum,a)=>sum+a.amount,0)):'No advances on this day'}</p>

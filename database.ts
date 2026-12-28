@@ -1,5 +1,6 @@
 import {receipt} from './src/utils/receipt.js';
-import {validCommand} from './src/utils/employees.js';
+import {validDay,validRates,validEntries,uuid,type Entry} from './src/utils/finance.js';
+import {validCommand,leave,type Employee} from './src/utils/employees.js';
 import { indiaDay, orderError } from './src/utils/delivery.js';
 import { authUrl, publishableKey } from './src/authConfig.js';
 import { randomUUID } from 'node:crypto';
@@ -64,14 +65,14 @@ function databaseKey() {
   return process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 }
 
-export async function db(path: string, method = 'GET', body?: unknown, page?:{total?:number}): Promise<Row[]> {
+export async function db(path: string, method = 'GET', body?: unknown, page?:{total?:number},merge=false): Promise<Row[]> {
   const url = (process.env.SUPABASE_URL || authUrl).trim().replace(/\/$/, '');
   const key = databaseKey();
   if (!url || !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) || !key)
     throw new Failure(503, 'Check SUPABASE_URL and SUPABASE_SECRET_KEY in .env and restart.');
   const response = await fetch(url + '/rest/v1/' + path, {
     method, redirect: 'error', signal: AbortSignal.timeout(20000),
-    headers: {apikey:key, ...(key.startsWith('eyJ') ? {Authorization:'Bearer '+key} : {}), 'Content-Type':'application/json', Prefer:page?'count=exact':'return=representation'},
+    headers: {apikey:key, ...(key.startsWith('eyJ') ? {Authorization:'Bearer '+key} : {}), 'Content-Type':'application/json', Prefer:merge?'resolution=merge-duplicates,return=representation':page?'count=exact':'return=representation'},
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (response.status === 409) throw new Failure(409, 'Duplicate serial or newer records. Refresh before retrying.');
@@ -127,6 +128,32 @@ export function installLedger(app: Express) {
     try {
       if (!req.is('application/json')) throw new Failure(415,'JSON required.');
       const {action, record, id, updatedAt, items, expected} = req.body || {};
+      if(action==='finance'){
+        const {day}=req.body;
+        if(!validDay(day))throw new Failure(400,'Choose a valid date.');
+        const [data]=await db('rpc/finance_report','POST',{d:day});
+        const staff=data.staff as unknown as Employee[];
+        const salary=staff.reduce((sum,p)=>sum+(p.salary??0)-leave(p).deduction,0);
+        return res.json({entries:data.entries,rates:data.rates,salary});
+      }
+      if(action==='addFinance'){
+        const rows:Entry[]=req.body.rows;
+        if(!validEntries(rows))throw new Failure(400,'Check names, dates and amounts.');
+        await db('finance_entries','POST',rows.map(({id,name,amount,category,day})=>({id,name:name.trim(),amount,category,day})));
+        return res.json({ok:true});
+      }
+      if(action==='voidFinance'){
+        if(!uuid(id))throw new Failure(400,'Invalid entry.');
+        await db('finance_entries?id=eq.'+id,'PATCH',{voided:true});
+        return res.json({ok:true});
+      }
+      if(action==='leaveRates'){
+        const {day,rates}=req.body;
+        if(!validDay(day)||!validRates(rates))throw new Failure(400,'Check the rates and paid days.');
+        const {full_day,half_day,paid}=rates;
+        await db('leave_rates?on_conflict=month','POST',{month:day.slice(0,7)+'-01',full_day,half_day,paid},undefined,true);
+        return res.json({ok:true});
+      }
       if(action==='orderAlerts'){
         const end=indiaDay(new Date(Date.now()+7*86400000));
         const page:{total?:number}={};

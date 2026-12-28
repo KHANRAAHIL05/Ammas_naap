@@ -1,3 +1,4 @@
+import {Finance} from './components/Finance';
 import {OrderAlerts} from './components/OrderAlerts';
 import type {Employee} from './utils/employees';
 import type {Receipt} from './utils/receipt';
@@ -43,7 +44,7 @@ export default function App() {
     deleteRecord,
   } = useLedgerStore(needsLedger,liveList);
 
-  useReleaseCheck(activeTab,busy || !!selectedRecord || ['new','contacts','scan'].includes(activeTab));
+  useReleaseCheck(activeTab,busy || !!selectedRecord || ['new','contacts','scan','finance','leave'].includes(activeTab));
   const [editingRecord, setEditingRecord] = useState<CustomerRecord | null>(null);
   const [suggestedSerial, setSuggestedSerial] = useState<number | null>(null);
   const [scanPrefill, setScanPrefill] = useState<ScanExtractedData | null>(null);
@@ -149,6 +150,10 @@ export default function App() {
     return legacy?.filter(r=>!serials.has(r.serialNumber)).length || 0;
   },[records,legacy]);
   const actionStyle = 'min-h-[48px] rounded-xl bg-accent text-accent-fg px-5 font-semibold';
+  if(activeTab==='finance'||activeTab==='leave')return <Finance key={activeTab} policy={activeTab==='leave'} back={()=>{
+    staffCache.clear();
+    handleNavigate(activeTab==='leave'?'more':'employees');
+  }}/>;
   if (needsLedger && !ready) return (
     <main className="mx-auto max-w-md p-6 mt-16 space-y-5 text-ink">
       <h1 className="font-display text-3xl"><Brand/></h1>
@@ -169,7 +174,7 @@ export default function App() {
         }}/>
       </TopBar>
 
-      <main className="flex-1 pb-24 md:pb-12">
+      <main className="flex-1 pb-24 lg:pb-12">
         {busy && ready && <div role="status" className="fixed inset-0 z-[110] grid place-items-center bg-black/25"><span className="bg-surface rounded-xl p-5">Syncing…</span></div>}
         {error && <div role="alert" className="fixed top-4 inset-x-4 z-[120] mx-auto max-w-lg bg-surface text-danger border rounded-2xl shadow-lg p-4">{error} <button className="min-h-[44px] px-3 font-bold" onClick={dismiss}>Dismiss</button></div>}
         {activeTab==='employees' && <EmployeesView cache={staffCache} key={homeKey}/>}
@@ -180,7 +185,7 @@ export default function App() {
             ['directory','Customer list',BookUser],
             ['calendar','Employee calendar',CalendarDays],
             ['orders','Orders',ClipboardList],
-            ['settings','Account & settings',Settings]
+            ['leave','Salary deductions & paid days',Settings]
           ] as const).map(([tab,label,Icon])=><button key={tab} onClick={()=>handleNavigate(tab)}
             className="flex w-full items-center gap-3 rounded-2xl bg-surface p-5 border border-line font-semibold">
             <Icon className="text-accent"/>{label}<ChevronRight className="ml-auto"/>
