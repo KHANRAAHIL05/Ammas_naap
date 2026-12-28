@@ -27,3 +27,9 @@ test('date changes at Indian midnight',()=>{
   assert.equal(indiaDay(new Date('2026-12-31T18:29:59Z')),'2026-12-31');
   assert.equal(indiaDay(new Date('2026-12-31T18:30:00Z')),'2027-01-01');
 });
+
+test('employee removal requires a specific employee and valid date',()=>{
+  assert.equal(validCommand({op:'archive',employee:id,date},date),true);
+  assert.equal(validCommand({op:'archive',date},date),false);
+  assert.equal(validCommand({op:'archive',employee:id,date:'2027-01-01'},date),false);
+});

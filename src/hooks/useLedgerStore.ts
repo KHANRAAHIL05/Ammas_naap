@@ -1,4 +1,5 @@
-import { authorizedFetch } from '../auth';
+import {useAutoRefresh} from './useAutoRefresh';
+import { authorizedFetch,readLedger } from '../auth';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CustomerRecord } from '../types/ledger';
 import { STORAGE_KEY, normalizeImportedRecords } from '../utils/ledgerMath';
@@ -6,7 +7,7 @@ import { STORAGE_KEY, normalizeImportedRecords } from '../utils/ledgerMath';
 type Entry = Omit<CustomerRecord,'id'|'createdAt'|'updatedAt'>;
 class Conflict extends Error {}
 async function request<T>(action:string, data:object = {}): Promise<T> {
-  const response = await authorizedFetch('/api/ledger', {
+  const response = action==="list"?await readLedger({action}):await authorizedFetch('/api/ledger', {
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),
   });
   const result = await response.json().catch(()=>null);
@@ -15,7 +16,10 @@ async function request<T>(action:string, data:object = {}): Promise<T> {
   return result;
 }
 
-export function useLedgerStore() {
+export function useLedgerStore(enabled:boolean,live:boolean) {
+  const generation=useRef(0);
+  const syncing=useRef(false);
+  const [syncError,setSyncError]=useState('');
   const [records,setRecords] = useState<CustomerRecord[]>([]);
   const [ready,setReady] = useState(false);
   const [error,setError] = useState('');
@@ -39,6 +43,8 @@ export function useLedgerStore() {
   },[]);
   const run = useCallback(async (work:()=>Promise<void>) => {
     if (running.current) return false;
+    generation.current++;
+    setSyncError('');
     running.current = true;
     setBusy(true);
     setError('');
@@ -53,7 +59,30 @@ export function useLedgerStore() {
     } finally { running.current=false; setBusy(false); }
   },[load]);
   const refresh = useCallback(()=>run(load),[run,load]);
-  useEffect(()=>{ void refresh(); },[refresh]);
+  const poll=useCallback(async()=>{
+    if(running.current || syncing.current || document.querySelector('main form'))return;
+    const id=generation.current;
+    syncing.current=true;
+    try{
+      const list=await request<CustomerRecord[]>('list');
+      if(id!==generation.current || document.querySelector('main form'))return;
+      if(!Array.isArray(list))throw Error();
+      setRecords(list);
+      setSyncError('');
+    }catch{
+      if(id===generation.current)setSyncError('Records may be out of date. Retrying automatically.');
+    }finally{syncing.current=false}
+  },[]);
+  const previouslyReady=useRef(false);
+  useEffect(()=>{
+    const entering=previouslyReady.current;
+    previouslyReady.current=ready;
+    if(!live || !ready)return;
+    if(entering)void poll();
+    return ()=>{generation.current++};
+  },[live,poll,ready]);
+  useEffect(()=>{if(enabled && !ready)void refresh()},[enabled,ready,refresh]);
+  useAutoRefresh(()=>{if(!ready)void refresh();else void poll()},enabled && (!ready || live));
   const save = (record:Entry,id?:string) => run(async()=>{
     const updatedAt = records.find(r=>r.id===id)?.updatedAt;
     const saved = await request<CustomerRecord>(id?'edit':'add',{record,id,updatedAt});
@@ -65,8 +94,8 @@ export function useLedgerStore() {
     await load();
   };
   return {
-    records,ready,busy,error,refresh,legacy,
-    dismiss:()=>setError(''),
+    records,ready,busy,error:error || (live?syncError:""),refresh,legacy,
+    dismiss:()=>{setError('');setSyncError('')},
     addRecord:(input:Entry)=>save(input),
     updateRecord:(id:string,input:Entry)=>save(input,id),
     deleteRecord:(id:string)=>run(async()=>{

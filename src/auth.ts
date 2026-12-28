@@ -14,3 +14,19 @@ export async function authorizedFetch(url: '/api/ledger' | '/api/scan', options:
   }
   return response;
 }
+
+// Retry only idempotent list reads. A failed payment response may already have committed.
+export async function readLedger(body:object){
+  const read=()=>authorizedFetch('/api/ledger',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
+    signal:AbortSignal.timeout(12000)
+  });
+  try{
+    const response=await read();
+    if(![502,503,504].includes(response.status))return response;
+  }catch(error){
+    if(!(error instanceof TypeError || (error instanceof DOMException && error.name==='TimeoutError')))throw error;
+  }
+  await new Promise(resolve=>setTimeout(resolve,600));
+  return read();
+}

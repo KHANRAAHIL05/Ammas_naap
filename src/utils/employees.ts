@@ -6,7 +6,7 @@ export type Employee = {
   advances:{id:string;day:string;amount:number}[];
 };
 export type Command = {
-  op:'add'|'mark'|'list'|'salary'|'advance'|'removeAdvance';
+  op:'add'|'mark'|'list'|'salary'|'advance'|'removeAdvance'|'archive';
   date:string; employee?:string; name?:string; phone?:string;
   amount?:number; mark?:'A'|'P'; id?:string;
 };
@@ -29,6 +29,7 @@ export function validCommand(c:Command,today=indiaDay()){
   if(c.op==='list') return true;
   const uuid=(s?:string)=>typeof s==='string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s);
   if(!uuid(c.employee)) return false;
+  if(c.op==='archive') return true;
   if(c.op==='mark') return c.mark==='P'||c.mark==='A';
   if(c.op==='removeAdvance') return uuid(c.id);
   if(!Number.isSafeInteger(c.amount)||!c.amount||c.amount<1||c.amount>99999999999) return false;

@@ -1,6 +1,7 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useState,useRef} from 'react';
 import {Plus,ReceiptText,ChevronDown,RefreshCw} from 'lucide-react';
-import {authorizedFetch} from '../auth';
+import {useAutoRefresh} from '../hooks/useAutoRefresh';
+import {readLedger} from '../auth';
 import {rupees} from '../utils/bill';
 import {displayDate} from '../utils/delivery';
 import type {Receipt} from '../utils/receipt';
@@ -10,18 +11,26 @@ export function CustomerHome({make,add}:{make:()=>void;add:()=>void}){
   const [busy,setBusy]=useState(true);
   const [error,setError]=useState(false);
   const [more,setMore]=useState(false);
-  async function load(offset=0){
-    setBusy(true);setError(false);
+  const pending=useRef(false);
+  async function load(offset=0,background=false){
+    if(pending.current)return;
+    pending.current=true;
+    if(!background){setBusy(true);setError(false)}
     try{
-      const response=await authorizedFetch('/api/ledger',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action:'billHistory',offset})});
+      const response=await readLedger({action:'billHistory',offset});
       if(!response.ok) throw Error();
       const list:Receipt[]=await response.json();
+      setError(false);
+      if(background && rows.length>40 && list.length===40){
+        setRows(old=>[...list,...old.filter(item=>!list.some(x=>x.id===item.id))]);
+        return;
+      }
       setMore(list.length===40);
       setRows(old=>offset?[...old,...list.filter(item=>!old.some(x=>x.id===item.id))]:list);
-    }catch{setError(true)}finally{setBusy(false)}
+    }catch{setError(true)}finally{pending.current=false;setBusy(false)}
   }
   useEffect(()=>{void load()},[]);
+  useAutoRefresh(()=>void load(0,true));
   const action='flex gap-2 items-center justify-center min-h-14 font-bold rounded-xl ';
   return <section className="mx-auto max-w-6xl px-4 py-6 space-y-5">
     <h1 className="font-display text-3xl font-semibold">Customer</h1>

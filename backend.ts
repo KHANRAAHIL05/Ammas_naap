@@ -2,7 +2,6 @@ import {orderError} from './src/utils/delivery.js';
 import calendar from './api/calendar.js';
 import 'dotenv/config';
 import express from 'express';
-import { GoogleGenAI } from '@google/genai';
 import { MEASUREMENT_FIELDS, fullLabel } from './src/utils/ledgerMath.js';
 import { installLedger } from './database.js';
 
@@ -72,6 +71,7 @@ Never use a page number as a customer serial number. Ignore crossed-out values. 
 
       const prompt = systemInstruction + '\nReturn only JSON with keys serialNumber (integer if visible), name, phone, alternatePhone (only a second customer phone), garmentCount (explicit quantity), acceptedOn and deliveryOn (YYYY-MM-DD only for unambiguous complete dates), deliveryTime (HH:mm India time only if clearly stated), garmentType, notes, confidenceNote, rawText and measurements (object with string values). Use only these measurement keys: ' +
         scanKeys.join(', ');
+      const {GoogleGenAI} = await import('@google/genai');
       const ai = new GoogleGenAI({apiKey:process.env.GEMINI_API_KEY});
       const scan = (model: string) => ai.interactions.create({
         model,

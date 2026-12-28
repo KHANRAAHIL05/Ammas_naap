@@ -1,3 +1,4 @@
+import {Brand} from './components/Brand';
 import { authReturnUrl } from './utils/authReturn';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
@@ -90,7 +91,7 @@ export default function Access() {
   return <main className="access">
     <div className="access-card">
       <header>
-        <div className="maker"><Scissors size={25}/>Amma’s Naap</div>
+        <div className="maker"><Scissors size={25}/><Brand/></div>
         <svg aria-hidden="true" viewBox="0 0 400 270" fill="none" strokeLinecap="round">
           <g stroke="#f0c48c" strokeWidth="2.2">
             <path d="M-8 193C67 212 112 113 56 126C-3 140 112 276 217 209S345 77 288 80C239 82 237 162 307 171S387 139 415 129"/>
